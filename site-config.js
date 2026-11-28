@@ -4,6 +4,6 @@
    • supabaseKey = anon public key (آمن للنشر؛ لا تضع هنا مفتاح service_role أبدًا)
    إذا تُركتا فارغتين يعمل الموقع بمحتواه الافتراضيّ، وتبقى لوحة الإدارة والتسجيل عبر الموقع معطّلة. */
 window.SITE_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: ""
+  supabaseUrl: "https://ylvkkbvltpcjodmiaygp.supabase.co",
+  supabaseKey: "sb_publishable_8N49OwTrjp0XEjS2hdnYEg_izvFhJ1r"
 };

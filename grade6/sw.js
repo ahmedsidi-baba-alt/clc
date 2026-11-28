@@ -1,5 +1,5 @@
 /* عامل الخدمة: يجعل التطبيق يعمل دون اتّصال، ويضيف زرّ العودة إلى التطبيق داخل الدروس */
-const VERSION = "emch-v2";
+const VERSION = "emch-v3";
 const CORE = ["./", "./index.html", "./config.js", "./prep-data.js", "./school-logo.jpg", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-180.png"];
 const NETWORK_FIRST = /\/(index\.html|config\.js|prep-data\.js|admin\.html|manifest\.webmanifest)?$/;
