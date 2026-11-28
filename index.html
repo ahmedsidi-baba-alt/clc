@@ -152,6 +152,7 @@ section{padding:64px 0}
 .news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 .post{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:8px}
 .post time{font-size:13px;color:var(--muted);font-family:var(--fh)}
+.post .br{display:inline-block;margin-inline-start:8px;font-size:12px;background:#FFF3DF;color:#8A5300;border-radius:999px;padding:0 9px}
 .post h3{font-size:19px;color:var(--navy)}
 .post p{white-space:pre-line;font-size:16px}
 .post a{font:600 14px var(--fh);margin-top:auto}
@@ -283,6 +284,7 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
           <label><span data-t="f_parent">اسم وليّ الأمر</span><input name="parent" autocomplete="name" required maxlength="120"></label>
           <label><span data-t="f_phone">رقم الهاتف</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="+222 ..."></label>
         </div>
+        <label><span data-t="f_branch">الفرع</span><select name="branch" id="branches"></select></label>
         <div class="row" id="childRow">
           <label><span data-t="f_child">اسم التلميذ</span><input name="child" maxlength="120"></label>
           <label><span data-t="f_level">المستوى المطلوب</span><select name="level" id="levels"></select></label>
@@ -326,7 +328,7 @@ var T = {
     apps_empty:"ستُضاف منصّات المستويات الأخرى قريبًا.",open:"افتح المنصّة",grade:"المستوى",
     about_h:"عن المدرسة",news_h:"الأخبار والإعلانات",news_empty:"لا توجد إعلانات حاليًّا. تابعونا هنا لكلّ جديد.",more:"اقرأ المزيد",
     reg_h:"التسجيل والاستفسار",reg_p1:"املؤوا الاستمارة، وستتّصل بكم إدارة المدرسة في أقرب وقت لإتمام التسجيل أو للإجابة عن سؤالكم.",reg_p2:"نستعمل رقم الهاتف للتواصل معكم فقط.",
-    k_reg:"طلب تسجيل",k_contact:"استفسار",f_parent:"اسم وليّ الأمر",f_phone:"رقم الهاتف",f_child:"اسم التلميذ",f_level:"المستوى المطلوب",f_msg:"رسالتكم (اختياري)",f_send:"إرسال الطلب",
+    k_reg:"طلب تسجيل",k_contact:"استفسار",f_parent:"اسم وليّ الأمر",f_phone:"رقم الهاتف",f_child:"اسم التلميذ",f_level:"المستوى المطلوب",f_branch:"الفرع",pick_branch:"اختر الفرع",f_msg:"رسالتكم (اختياري)",f_send:"إرسال الطلب",
     sending:"جارٍ الإرسال…",sent:"وصل طلبكم. ستتّصل بكم إدارة المدرسة قريبًا.",
     e_name:"اكتبوا اسم وليّ الأمر.",e_phone:"اكتبوا رقم هاتف صحيحًا (8 أرقام على الأقلّ).",e_rate:"أرسلتم طلبات كثيرة اليوم. حاولوا غدًا أو اتّصلوا بنا هاتفيًّا.",e_net:"تعذّر الإرسال. تحقّقوا من الاتّصال بالإنترنت وحاولوا مرّة أخرى.",
     wa_open:"سنفتح واتساب لإرسال طلبكم إلى المدرسة.",no_form:"التسجيل عبر الموقع غير مفعّل بعد. تواصلوا معنا عبر الهاتف أو زوروا المدرسة.",
@@ -339,7 +341,7 @@ var T = {
     apps_empty:"Les plateformes des autres niveaux arrivent bientôt.",open:"Ouvrir la plateforme",grade:"Niveau",
     about_h:"Notre école",news_h:"Actualités et annonces",news_empty:"Aucune annonce pour le moment. Revenez ici pour suivre nos nouvelles.",more:"Lire la suite",
     reg_h:"Inscription et renseignements",reg_p1:"Remplissez le formulaire : l'administration de l'école vous rappellera rapidement pour finaliser l'inscription ou répondre à votre question.",reg_p2:"Votre numéro sert uniquement à vous recontacter.",
-    k_reg:"Demande d'inscription",k_contact:"Renseignement",f_parent:"Nom du parent ou tuteur",f_phone:"Téléphone",f_child:"Nom de l'élève",f_level:"Niveau souhaité",f_msg:"Votre message (facultatif)",f_send:"Envoyer la demande",
+    k_reg:"Demande d'inscription",k_contact:"Renseignement",f_parent:"Nom du parent ou tuteur",f_phone:"Téléphone",f_child:"Nom de l'élève",f_level:"Niveau souhaité",f_branch:"Établissement",pick_branch:"Choisir l'établissement",f_msg:"Votre message (facultatif)",f_send:"Envoyer la demande",
     sending:"Envoi en cours…",sent:"Votre demande est bien reçue. L'administration vous contactera bientôt.",
     e_name:"Indiquez le nom du parent ou tuteur.",e_phone:"Indiquez un numéro valide (au moins 8 chiffres).",e_rate:"Trop de demandes aujourd'hui. Réessayez demain ou appelez-nous.",e_net:"Envoi impossible. Vérifiez votre connexion et réessayez.",
     wa_open:"WhatsApp va s'ouvrir pour envoyer votre demande à l'école.",no_form:"L'inscription en ligne n'est pas encore active. Appelez-nous ou passez à l'école.",
@@ -360,7 +362,8 @@ var DEF_APPS = [{grade:"6",title_ar:"مساري إلى الإعداديّة",tit
 
 var CFG = window.SITE_CONFIG || {};
 var ON = !!(CFG.supabaseUrl && CFG.supabaseKey);
-var DATA = {apps:DEF_APPS, news:[], settings:{}};
+var DEF_BRANCHES = [{id:"",name_ar:"فرع لكصر",name_fr:"Ksar"},{id:"",name_ar:"فرع تيارت",name_fr:"Teyarett"}];
+var DATA = {apps:DEF_APPS, news:[], settings:{}, branches:DEF_BRANCHES};
 var LANG = "ar";
 try{ var q = new URLSearchParams(location.search).get("lang"); LANG = q==="fr"||q==="ar" ? q : (localStorage.getItem("emch-lang") || (/^fr/i.test(navigator.language)?"fr":"ar")); }catch(e){}
 if(LANG!=="fr") LANG="ar";
@@ -443,7 +446,7 @@ function render(){
   var news = DATA.news||[];
   $("#newsList").innerHTML = news.length ? news.map(function(n){
     var l = safeUrl(n.link);
-    return '<article class="post"><time datetime="'+esc(String(n.published_at||"").slice(0,10))+'">'+esc(fmtDate(n.published_at))+'</time>'+
+    return '<article class="post"><time datetime="'+esc(String(n.published_at||"").slice(0,10))+'">'+esc(fmtDate(n.published_at))+(pick(n,"branch")?'<span class="br">'+esc(pick(n,"branch"))+'</span>':'')+'</time>'+
       '<h3>'+esc(pick(n,"title"))+'</h3>'+(pick(n,"body")?'<p>'+esc(pick(n,"body"))+'</p>':'')+
       (l?'<a href="'+esc(l)+'"'+(/^https:/i.test(l)?' target="_blank" rel="noopener"':'')+'>'+esc(t("more"))+'</a>':'')+'</article>';
   }).join("") : '<p class="empty">'+esc(t("news_empty"))+'</p>';
@@ -452,6 +455,9 @@ function render(){
   var lv = $("#levels"), keep = lv.value;
   lv.innerHTML = '<option value="">'+esc(t("pick_level"))+'</option>' + S("levels").split(/\n+/).map(function(s){return s.trim()}).filter(Boolean).map(function(l){return '<option>'+esc(l)+'</option>'}).join("") + '<option>'+esc(t("other"))+'</option>';
   if(keep) lv.value = keep;
+  var bs = $("#branches"), bkeep = bs.value, BR = (DATA.branches&&DATA.branches.length)?DATA.branches:DEF_BRANCHES;
+  bs.innerHTML = '<option value="">'+esc(t("pick_branch"))+'</option>' + BR.map(function(b,i){ return '<option value="'+i+'">'+esc(LANG==="fr"&&b.name_fr?b.name_fr:b.name_ar)+'</option>'; }).join("");
+  if(bkeep) bs.value = bkeep;
 
   // الاتّصال
   var st = DATA.settings||{}, items = [];
@@ -481,7 +487,7 @@ function load(){
   if(!ON) return;
   rpc("site_public").then(function(d){
     if(!d || !d.apps) return;
-    DATA = {apps:d.apps, news:d.news||[], settings:d.settings||{}};
+    DATA = {apps:d.apps, news:d.news||[], settings:d.settings||{}, branches:d.branches||DEF_BRANCHES};
     try{ localStorage.setItem("emch-site", JSON.stringify(DATA)); }catch(e){}
     render();
   }).catch(function(){});
@@ -512,9 +518,11 @@ $("#form").addEventListener("submit", function(e){
   if(v("parent").length < 2){ showMsg("err", t("e_name")); f.elements.parent.focus(); return; }
   if(v("phone").replace(/[^0-9]/g,"").length < 8){ showMsg("err", t("e_phone")); f.elements.phone.focus(); return; }
   var st = DATA.settings||{};
+  function brSel(){ var BR=(DATA.branches&&DATA.branches.length)?DATA.branches:DEF_BRANCHES; return v("branch")===""?null:BR[+v("branch")]; }
   if(!ON){
     if(G("whatsapp")){
       var lines = [t("wa_text"), (KIND==="register"?t("k_reg"):t("k_contact")), t("f_parent")+": "+v("parent"), t("f_phone")+": "+v("phone")];
+      if(brSel()) lines.push(t("f_branch")+": "+(LANG==="fr"&&brSel().name_fr?brSel().name_fr:brSel().name_ar));
       if(KIND==="register"){ if(v("child")) lines.push(t("f_child")+": "+v("child")); if(v("level")) lines.push(t("f_level")+": "+v("level")); }
       if(v("message")) lines.push(v("message"));
       showMsg("ok", t("wa_open"));
@@ -523,8 +531,10 @@ $("#form").addEventListener("submit", function(e){
     return;
   }
   var btn = $("#send"); btn.disabled = true; btn.textContent = t("sending");
-  rpc("site_submit_request", {p_kind:KIND, p_parent:v("parent"), p_phone:v("phone"), p_child:KIND==="register"?v("child"):"",
-    p_level:KIND==="register"?v("level"):"", p_message:v("message"), p_lang:LANG})
+  var body = {p_kind:KIND, p_parent:v("parent"), p_phone:v("phone"), p_child:KIND==="register"?v("child"):"",
+    p_level:KIND==="register"?v("level"):"", p_message:v("message"), p_lang:LANG};
+  if(brSel() && brSel().id) body.p_branch = brSel().id;
+  rpc("site_submit_request", body)
   .then(function(){ showMsg("ok", t("sent")); f.reset(); })
   .catch(function(err){
     var m = String(err.message||"");

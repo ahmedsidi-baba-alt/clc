@@ -121,12 +121,14 @@ table.t{width:100%;border-collapse:collapse;font-size:.9rem;min-width:900px}
   .pc .row b{font-size:13pt;letter-spacing:1px;direction:ltr}
   .pc .ft{font-size:7.5pt;color:#555;margin-top:2mm}
 }
+.grp{font-size:1rem;margin:18px 0 10px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="root"><div class="empty">جارٍ التحميل…</div></div>
 <div id="print"></div>
 <script src="config.js"></script>
+<script src="../assets/staff-auth.js"></script>
 <script src="prep-data.js"></script>
 <script>
 "use strict";
@@ -297,39 +299,26 @@ function curves(){
 
 /* ================= لوحة متابعة الطاقم ================= */
 const CFG = window.PREP_CONFIG || {};
-const SKEY_STAFF = "emch-staff-session";
-let SES = null; try{ SES = JSON.parse(localStorage.getItem(SKEY_STAFF)||"null"); }catch(e){}
-let ME = null, OVERVIEW = null, CLASSCACHE = {}, STAFF = null;
-const IC={ out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', back:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', ref:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>' };
+const APP = "grade6";
+const DASH = "../dashboard/";
+let ME = null, OVERVIEW = null, CLASSCACHE = {};
+const IC={ out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', back:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', ref:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>', home:'<path d="M4 11l8-7 8 7M6 10v10h12V10"/>' };
 const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", NOT_STAFF:"هذا الحساب غير مسجَّل في طاقم المدرسة. اطلب من المدير إضافته.", USER_NOT_FOUND:"لا يوجد مستخدم بهذا البريد في Supabase. أنشئه أوّلًا من Authentication ← Users.",
-  CLASS_NOT_EMPTY:"لا يمكن حذف قسم فيه تلاميذ.", BAD_CODE:"رمز القسم يجب أن يحتوي حروفًا لاتينيّة أو أرقامًا.", CANNOT_REMOVE_SELF:"لا يمكنك حذف حسابك.", CANNOT_DEMOTE_SELF:"لا يمكنك إزالة صفة المدير عن حسابك.", BAD_ROLE:"الدور غير صالح." };
-const errText = e=> ERR[e.code] || (e.code && /duplicate key/.test(e.code) ? "هذا الرمز مستعمل لقسم آخر." : "تعذّر الاتّصال. حاول مجدّدًا.");
-const base = ()=>CFG.supabaseUrl.replace(/\/$/,"");
-
-async function authReq(path, body){
-  const r = await fetch(base()+path, {method:"POST", headers:{apikey:CFG.supabaseKey, "Content-Type":"application/json"}, body:JSON.stringify(body)});
-  const j = await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error_description||j.msg||"auth"), {code:"AUTH"}); return j;
-}
-function keepSession(j){ SES = {at:j.access_token, rt:j.refresh_token, exp:Date.now()+((j.expires_in||3600)-60)*1000}; localStorage.setItem(SKEY_STAFF, JSON.stringify(SES)); }
-async function refresh(){ if(!SES) throw new Error("no session"); keepSession(await authReq("/auth/v1/token?grant_type=refresh_token", {refresh_token:SES.rt})); }
-async function rpc(fn, body, retry){
-  if(SES && Date.now()>SES.exp) { try{ await refresh(); }catch(e){ return logout(true); } }
-  const r = await fetch(base()+"/rest/v1/rpc/"+fn, {method:"POST", headers:{apikey:CFG.supabaseKey, Authorization:"Bearer "+(SES?SES.at:CFG.supabaseKey), "Content-Type":"application/json"}, body:JSON.stringify(body||{})});
-  const t = await r.text(); let j=null; try{ j=t?JSON.parse(t):null; }catch(e){}
-  if(r.status===401 && !retry && SES){ try{ await refresh(); return rpc(fn, body, true); }catch(e){ return logout(true); } }
-  if(!r.ok) throw Object.assign(new Error((j&&j.message)||"HTTP "+r.status), {code:j&&j.message});
-  return j;
-}
-function logout(expired){ SES=null; ME=null; OVERVIEW=null; CLASSCACHE={}; localStorage.removeItem(SKEY_STAFF); if(SES===null) loginView(expired?"انتهت الجلسة. سجّل الدخول من جديد.":""); }
+const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", TOO_MANY:"الحدّ الأقصى 500 تلميذ في المرّة الواحدة." };
+const errText = e=> ERR[e.code] || "تعذّر الاتّصال. حاول مجدّدًا.";
+const rpc = (fn, body)=>StaffAuth.rpc(fn, body);
+function toLogin(){ location.replace(DASH+"?next="+encodeURIComponent(location.pathname+location.hash)); }
+async function logout(){ await StaffAuth.logout(); location.replace(DASH); }
+StaffAuth.onExpired(toLogin);
+const canManage = ()=>ME && (ME.role==="super" || ME.role==="branch_admin");
 
 /* ---------- حساب التقدّم بمنطق التطبيق نفسه ---------- */
 const LKEYS = new Map(D.courses.flatMap(c=>c.lessons.map(l=>[l.k,l])));
 const MODNAME = t=> t.c.seq ? (t.c.modName||t.c.name) : t.name;
-function computeStudent(s, tests, lessons, days){
+function computeStudent(s, tests, lessons, days, allowed){
   ST.tests = tests;
   D.courses.forEach(c=>c.lessons.forEach(l=>LP.set(l, lessons.get(l.k)||{p:0,m:null})));
-  const per = D.courses.map(c=>({c, r:readiness(c), now:courseStats(c, NOW>=0?NOW:-1), all:courseStats(c,null)}));
+  const per = D.courses.filter(c=>!allowed||allowed.has(c.id)).map(c=>({c, r:readiness(c), now:courseStats(c, NOW>=0?NOW:-1), all:courseStats(c,null)}));
   const expL = per.reduce((a,x)=>a+x.now.lessons,0), doneL = per.reduce((a,x)=>a+x.now.done,0);
   const expT = per.reduce((a,x)=>a+x.now.tests,0), takenT = per.reduce((a,x)=>a+x.now.taken,0);
   const vals = Object.values(tests).map(v=>v.best); const avg = vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : null;
@@ -346,17 +335,30 @@ function computeStudent(s, tests, lessons, days){
   const byMod = {};
   Object.entries(tests).forEach(([id,v])=>{ const t=TESTBY.get(id); if(!t||t.kind!=="week") return; const k=t.c.id+"|"+MODNAME(t); (byMod[k]=byMod[k]||{c:t.c,name:MODNAME(t),s:[],ids:[]}).s.push(v.best); byMod[k].ids.push(id); });
   const weak = Object.values(byMod).map(m=>Object.assign(m,{avg:m.s.reduce((a,b)=>a+b,0)/m.s.length})).filter(m=>m.avg<0.6).sort((a,b)=>a.avg-b.avg);
-  const cv = curves();
-  return { s, per, overall:overallReadiness(), expL, doneL, expT, takenT, avg, wk, idleDays, flags, weak, curve:cv, tests, lessons, days };
+  const cv = curvesFor(allowed);
+  const overall = allowed ? (per.length? per.reduce((a,x)=>a+x.r,0)/per.length : 0) : overallReadiness();
+  return { s, per, overall, expL, doneL, expT, takenT, avg, wk, idleDays, flags, weak, curve:cv, tests, lessons, days };
 }
+// منحنى التقدّم (المتوقَّع مقابل المنجَز) لموادّ محدّدة أو لكلّها
+function curvesFor(allowed){
+  const cs = D.courses.filter(c=>!allowed||allowed.has(c.id)), ts = ALLTESTS.filter(t=>!allowed||allowed.has(t.c.id));
+  const totL = cs.reduce((a,c)=>a+c.lessons.length,0)||1, totT = ts.length||1, plan=[], act=[];
+  CAL.W.forEach(w=>{
+    plan.push(0.5*cs.reduce((a,c)=>a+c.lessons.filter(l=>l.w<=w.i).length,0)/totL + 0.5*ts.filter(t=>t.w<=w.i).length/totT);
+    if(NOW>=0 && w.i<=NOW) act.push(0.5*cs.reduce((a,c)=>a+c.lessons.filter(l=>l.w<=w.i&&isDone(l)).length,0)/totL + 0.5*ts.filter(t=>t.w<=w.i).reduce((a,t)=>a+(score(t.id)||0),0)/totT);
+  });
+  return {plan, act};
+}
+const coursesOf = C=> D.courses.filter(c=>!C.subjects||C.subjects.has(c.id));
 async function loadClass(id, force){
   if(CLASSCACHE[id] && !force) return CLASSCACHE[id];
   const d = await rpc("staff_class_data", {p_class:id});
+  const allowed = d.subjects ? new Set(d.subjects) : null;
   const T = {}, L = {};
   d.tests.forEach(([sid,tid,best,last,n,dd])=>{ (T[sid]=T[sid]||{})[tid]={best,last,n,d:dd}; });
   d.lessons.forEach(([sid,k,p,m])=>{ (L[sid]=L[sid]||new Map()).set(k,{p,m}); });
-  const rows = d.students.map(s=>computeStudent(s, T[s.id]||{}, L[s.id]||new Map(), (d.days||{})[s.id]||[]));
-  return CLASSCACHE[id] = {cls:d.class, rows, at:Date.now()};
+  const rows = d.students.map(s=>computeStudent(s, T[s.id]||{}, L[s.id]||new Map(), (d.days||{})[s.id]||[], allowed));
+  return CLASSCACHE[id] = {cls:d.class, rows, subjects:allowed, canManage:!!d.can_manage, canDelete:!!d.can_delete, at:Date.now()};
 }
 
 /* ---------- أجزاء العرض ---------- */
@@ -377,38 +379,30 @@ function lineChart(plan, act, label){
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}</svg><div class="legend"><span><i style="background:var(--indigo)"></i>${label}</span><span><i style="background:var(--muted)"></i>المسار المخطَّط</span></div>`;
 }
 function shell(tab, body){
-  const tabs=[["overview","#/","نظرة عامّة"],["classes","#/classes","الأقسام"]].concat(ME.role==="admin"?[["staff","#/staff","الطاقم"]]:[]);
-  document.getElementById("root").innerHTML = `<header class="top"><div class="in"><a class="brand" href="#/"><img src="school-logo.jpg" alt="شعار المدرسة"><span><b>لوحة متابعة التلاميذ</b><span>مجمع مدارس الحاج امحمد شالانج · Groupe Scolaire Hadj M'hamed Challenge</span></span></a>
-   <div class="who"><span>${esc(ME.name||ME.email)}</span><span class="role">${ME.role==="admin"?"مدير":"معلّم"}</span><button class="btn sm ghost" onclick="logout()" style="background:rgba(255,255,255,.15);color:#fff">خروج</button></div></div>
+  const tabs=[["overview","#/","نظرة عامّة"],["classes","#/classes","الأقسام"]];
+  document.getElementById("root").innerHTML = `<header class="top"><div class="in"><a class="brand" href="#/"><img src="school-logo.jpg" alt="شعار المدرسة"><span><b>متابعة تلاميذ السادسة</b><span>مجمع مدارس الحاج امحمد شالانج · Groupe Scolaire Hadj M'hamed Challenge</span></span></a>
+   <div class="who"><span>${esc(ME.name||ME.username||ME.email)}</span><span class="role">${StaffAuth.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span><a class="btn sm ghost" href="${DASH}" style="background:rgba(255,255,255,.15);color:#fff">${icon("home")} لوحة المدرسة</a><button class="btn sm ghost" onclick="logout()" style="background:rgba(255,255,255,.15);color:#fff">خروج</button></div></div>
    <nav class="tabs">${tabs.map(([k,h,l])=>`<a href="${h}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav></header><main>${body}</main>`;
 }
 const loading = ()=>`<div class="empty">جارٍ تحميل البيانات…</div>`;
 
 /* ---------- الصفحات ---------- */
-function loginView(msg){
-  document.getElementById("root").innerHTML = !CFG.supabaseUrl ? `<div class="login"><div class="card"><img src="school-logo.jpg" alt=""><h1>لوحة متابعة التلاميذ</h1><p class="note" style="margin-top:14px">لم يُضبط الاتّصال بقاعدة البيانات بعد. املأ الملفّ <b dir="ltr">config.js</b> بعنوان مشروع Supabase ومفتاحه العامّ.</p></div></div>` :
-  `<div class="login"><div class="card"><img src="school-logo.jpg" alt=""><h1>لوحة متابعة التلاميذ</h1><p class="muted small" style="text-align:center;margin:4px 0 0">مجمع مدارس الحاج امحمد شالانج</p>
-  <form onsubmit="doLogin(event)"><label class="f">البريد الإلكترونيّ<input type="email" id="em" autocomplete="username" dir="ltr" required></label><label class="f">كلمة المرور<input type="password" id="pw" autocomplete="current-password" dir="ltr" required></label>
-  <p class="msg" id="lm">${msg||""}</p><button class="btn" type="submit" id="lb">دخول</button></form></div></div>`;
-}
-async function doLogin(e){
-  e.preventDefault(); const b=$("#lb"), m=$("#lm"); b.disabled=true; m.textContent="";
-  try{ keepSession(await authReq("/auth/v1/token?grant_type=password", {email:$("#em").value.trim(), password:$("#pw").value})); await start(); }
-  catch(err){ m.textContent = err.code==="NOT_STAFF" ? ERR.NOT_STAFF : "البريد أو كلمة المرور غير صحيحة."; b.disabled=false; if(err.code==="NOT_STAFF") { SES=null; localStorage.removeItem(SKEY_STAFF); } }
-}
 async function overview(){
   shell("overview", loading());
-  try{ OVERVIEW = await rpc("staff_overview"); }catch(e){ return shell("overview", `<p class="msg">${errText(e)}</p>`); }
+  try{ OVERVIEW = await rpc("staff_overview",{p_app:APP}); }catch(e){ return shell("overview", `<p class="msg">${errText(e)}</p>`); }
   const o=OVERVIEW, tot=o.reduce((a,c)=>a+(+c.students),0), act=o.reduce((a,c)=>a+(+c.active7),0), tt=o.reduce((a,c)=>a+(+c.tests_taken),0), ld=o.reduce((a,c)=>a+(+c.lessons_done),0);
   const totLessons=D.courses.reduce((a,c)=>a+c.lessons.length,0);
   let h=`<div class="head"><div><h1>نظرة عامّة</h1><p class="muted" style="margin:4px 0 0">${NOW>=0&&NOW<CAL.W.length?`الأسبوع ${CAL.W[NOW].inSem} من ${CAL.sems[CAL.W[NOW].sem-1].name}`:""}</p></div></div>
   <div class="grid g4"><div class="kpi k1"><b>${tot}</b><span>تلميذًا في ${o.length} ${o.length===1?"قسم":"أقسام"}</span></div><div class="kpi k2"><b>${tot?pct(act/tot):0}%</b><span>نشطون هذا الأسبوع (${act})</span></div>
   <div class="kpi k3"><b>${tot?Math.round(ld/tot):0}</b><span>درسًا أنهاها التلميذ في المتوسّط من ${totLessons}</span></div><div class="kpi k4"><b>${tot?Math.round(tt/tot):0}</b><span>اختبارًا أنجزه التلميذ في المتوسّط</span></div></div>
   <div class="sec"><h2>الأقسام</h2>`;
-  if(!o.length) h+= ME.role==="admin" ? `<div class="card empty">لا توجد أقسام بعد. <a href="#/classes">أنشئ القسم الأوّل</a>.</div>` : `<div class="card empty">لم تُسنَد إليك أقسام بعد. اطلب من المدير إسنادها.</div>`;
-  h+=`<div class="grid g3">`+o.map(c=>`<a class="card cls" href="#/class/${c.id}"><div class="muted small" dir="ltr" style="text-align:right">${esc(c.code)}</div><h3>${esc(c.name)}</h3>
-   <div class="meta"><div><b>${c.students}</b><span>تلميذًا</span></div><div><b>${c.students?pct(c.active7/c.students):0}%</b><span>نشطون (7 أيّام)</span></div><div><b>${c.avg_best==null?"—":pct(c.avg_best)+"%"}</b><span>معدّل النتائج</span></div></div>
-   <div class="small muted" style="margin-top:10px">${c.teachers.length?"المعلّمون: "+c.teachers.map(t=>esc(t.name||t.email)).join("، "):"لا معلّم مُسنَد"}</div></a>`).join("")+`</div></div>`;
+  if(!o.length) h+= ME.role==="teacher" ? `<div class="card empty">لم تُسنَد إليك أقسام بعد. يُسندها المشرف العامّ من لوحة المدرسة.</div>` : `<div class="card empty">لا توجد أقسام في السنة السادسة بعد. ${ME.role==="super"?`أنشئها من <a href="${DASH}#structure">لوحة المدرسة ← هيكل المدرسة</a>.`:"يُنشئها المشرف العامّ."}</div>`;
+  const groups=[...new Set(o.map(c=>c.branch))];
+  const subjName = ss=> !ss ? "" : ss.map(k=>(D.courses.find(c=>c.id===k)||{}).icon||"").join(" ");
+  const card = c=>`<a class="card cls" href="#/class/${c.id}"><div class="muted small" dir="ltr" style="text-align:right">${esc(c.code)}</div><h3>${esc(c.name)}</h3>
+   <div class="meta"><div><b>${c.students}</b><span>تلميذًا</span></div><div><b>${c.students?pct(c.active7/c.students):0}%</b><span>نشطون (7 أيّام)</span></div><div><b>${c.avg_best==null?"—":pct(c.avg_best)+"%"}</b><span>معدّل النتائج${c.subjects?" في موادّي":""}</span></div></div>
+   <div class="small muted" style="margin-top:10px">${c.subjects?"موادّي: "+subjName(c.subjects):(c.teachers.length?"المعلّمون: "+c.teachers.map(t=>esc(t.name)).join("، "):"لا معلّم مُسنَد")}</div></a>`;
+  h+=groups.map(g=>{ const cs=o.filter(c=>c.branch===g); return `${groups.length>1?`<h3 class="grp">${esc(cs[0].branch_name)}</h3>`:""}<div class="grid g3">${cs.map(card).join("")}</div>`; }).join("")+`</div>`;
   shell("overview", h);
 }
 let SORT={k:"name",asc:true}, FILTER="all", SEARCH="";
@@ -425,25 +419,27 @@ async function classView(id){
   // الوحدات الأضعف في القسم
   const mods={}; rows.forEach(r=>Object.entries(r.tests).forEach(([tid,v])=>{ const t=TESTBY.get(tid); if(!t||t.kind!=="week") return; const k=t.c.id+"|"+MODNAME(t); (mods[k]=mods[k]||{c:t.c,name:MODNAME(t),s:[]}).s.push(v.best); }));
   const weakMods=Object.values(mods).filter(m=>m.s.length>=3).map(m=>Object.assign(m,{avg:m.s.reduce((a,b)=>a+b,0)/m.s.length})).sort((a,b)=>a.avg-b.avg).slice(0,6);
-  let h=`<div class="crumb"><a href="#/classes">الأقسام</a></div><div class="head"><div><h1>${esc(C.cls.name)}</h1><p class="muted" style="margin:4px 0 0">${n} تلميذًا · رمز القسم <b dir="ltr">${esc(C.cls.code)}</b></p></div>
-   <div class="acts"><button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button><button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button></div></div>
+  let h=`<div class="crumb"><a href="#/classes">الأقسام</a></div><div class="head"><div><h1>${esc(C.cls.name)}</h1><p class="muted" style="margin:4px 0 0">${esc(C.cls.branch_name||"")} · ${esc(C.cls.grade_name||"")} · ${n} تلميذًا · رمز القسم <b dir="ltr">${esc(C.cls.code)}</b></p></div>
+   <div class="acts">${C.canManage?`<button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button>`:""}<button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button></div></div>
   <div class="grid g4"><div class="kpi k1"><b>${pct(avg(r=>r.overall))}%</b><span>متوسّط الجاهزيّة للمسابقة</span></div><div class="kpi k2"><b>${n?pct(act/n):0}%</b><span>نشطون هذا الأسبوع (${act}/${n})</span></div>
    <div class="kpi k3"><b>${pct(avg(r=>r.expL?r.doneL/r.expL:0))}%</b><span>من الدروس المقرّرة حتّى الآن أُنجزت</span></div><div class="kpi k4"><b>${flagged("late")+flagged("low")}</b><span>تلميذًا يحتاج متابعة</span></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">تقدّم القسم عبر السنة</h2>${lineChart(plan, act2, "متوسّط القسم")}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">الوحدات الأضعف في القسم</h2>${weakMods.length?`<div class="list">`+weakMods.map(m=>`<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>${m.c.name} · ${m.s.length} نتيجة</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`).join("")+`</div>`:`<p class="muted">تظهر هنا الوحدات بعد أن يُنجز التلاميذ بعض الاختبارات.</p>`}</div></div>
   <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
+  if(C.subjects) h = h.replace('<div class="grid g4">', `<p class="note" style="margin-top:0">أرى هنا نتائج موادّي فقط: ${coursesOf(C).map(c=>c.icon+" "+c.name).join("، ")}. الجاهزيّة محسوبة على هذه الموادّ.</p><div class="grid g4">`);
   shell("classes", h); drawTable(id);
 }
 function drawTable(id){
   const C=CLASSCACHE[id]; if(!C) return;
   let rows=C.rows.filter(r=>FILTER==="all"||r.flags.includes(FILTER)).filter(r=>!SEARCH||r.s.name.includes(SEARCH)||r.s.username.includes(SEARCH.toLowerCase())||(r.s.no||'').includes(SEARCH));
   const key={name:r=>r.s.name, ready:r=>r.overall, lessons:r=>r.expL?r.doneL/r.expL:0, tests:r=>r.avg==null?-1:r.avg, seen:r=>r.idleDays==null?1e9:r.idleDays};
-  D.courses.forEach(c=>key["c_"+c.id]=r=>r.per.find(x=>x.c===c).r);
+  const CS=coursesOf(C);
+  CS.forEach(c=>key["c_"+c.id]=r=>r.per.find(x=>x.c===c).r);
   const f=key[SORT.k]||key.name; rows=rows.slice().sort((a,b)=>{ const x=f(a),y=f(b); return (x<y?-1:x>y?1:0)*(SORT.asc?1:-1); });
   const th=(k,l)=>`<th class="${SORT.k===k?"sorted"+(SORT.asc?" asc":""):""}" onclick="SORT={k:'${k}',asc:SORT.k==='${k}'?!SORT.asc:${k==="name"}};drawTable('${id}')">${l}</th>`;
-  document.getElementById("tbl").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr>${th("name","التلميذ")}${th("ready","الجاهزيّة")}${D.courses.map(c=>th("c_"+c.id,`<span title="${c.name}">${c.icon}</span>`)).join("")}${th("lessons","الدروس المقرّرة")}${th("tests","معدّل الاختبارات")}${th("seen","آخر دخول")}<th>تنبيهات</th></tr></thead><tbody>`+
+  document.getElementById("tbl").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr>${th("name","التلميذ")}${th("ready","الجاهزيّة")}${CS.map(c=>th("c_"+c.id,`<span title="${c.name}">${c.icon}</span>`)).join("")}${th("lessons","الدروس المقرّرة")}${th("tests","معدّل الاختبارات")}${th("seen","آخر دخول")}<th>تنبيهات</th></tr></thead><tbody>`+
    rows.map(r=>`<tr><td class="n"><a href="#/student/${id}/${r.s.id}">${esc(r.s.name)}</a><span>${esc(r.s.username)}${r.s.no?` · ${esc(r.s.no)}`:""}</span></td><td><span class="cell ${cellCls(r.overall)}">${pct(r.overall)}%</span></td>${r.per.map(x=>`<td><span class="cell ${cellCls(x.all.taken||x.all.done?x.r:null)}" title="${x.c.name}">${pct(x.r)}</span></td>`).join("")}<td>${r.doneL}/${r.expL}</td><td>${P(r.avg)} <span class="muted small">(${Object.keys(r.tests).length})</span></td><td>${ago(r.s.last_seen)}</td><td>${flagsHTML(r.flags)}</td></tr>`).join("")+`</tbody></table></div>` :
-   `<div class="card empty">${C.rows.length?"لا يوجد تلاميذ يطابقون هذا التصفية.":"لا يوجد تلاميذ في هذا القسم بعد. أضفهم من زرّ «إضافة تلاميذ»."}</div>`;
+   `<div class="card empty">${C.rows.length?"لا يوجد تلاميذ يطابقون هذا التصفية.":(C.canManage?"لا يوجد تلاميذ في هذا القسم بعد. أضفهم من زرّ «إضافة تلاميذ».":"لا يوجد تلاميذ في هذا القسم بعد.")}</div>`;
 }
 async function studentView(cid, sid){
   shell("classes", loading());
@@ -452,7 +448,7 @@ async function studentView(cid, sid){
   const recent = Object.entries(r.tests).map(([id,v])=>({t:TESTBY.get(id),v})).filter(x=>x.t).sort((a,b)=>(b.v.d||0)-(a.v.d||0)).slice(0,8);
   let h=`<div class="crumb"><a href="#/classes">الأقسام</a> › <a href="#/class/${cid}">${esc(C.cls.name)}</a></div>
   <div class="head"><div><h1>${esc(r.s.name)}</h1><p class="muted" style="margin:4px 0 0"><b dir="ltr">${esc(r.s.username)}</b>${r.s.no?` · رقم التلميذ <b dir="ltr">${esc(r.s.no)}</b>`:""} · آخر دخول: ${ago(r.s.last_seen)} · أيّام التدرّب هذا الأسبوع: ${r.wk}</p><div style="margin-top:6px">${flagsHTML(r.flags)}</div></div>
-   <div class="acts"><button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>${ME.role==="admin"?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
+   <div class="acts">${C.canManage?`<button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>`:""}${C.canDelete?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
   <div class="grid g2"><div class="card prof">${ring(r.overall,"الجاهزيّة")}<div><div class="grid g4" style="grid-template-columns:repeat(2,1fr)"><div class="kpi k3"><b>${r.doneL}/${r.expL}</b><span>دروس مقرّرة حتّى الآن</span></div><div class="kpi k4"><b>${r.takenT}/${r.expT}</b><span>اختبارات مقرّرة حتّى الآن</span></div></div><p class="small muted" style="margin:10px 0 0">معدّل كلّ الاختبارات: <b>${P(r.avg)}</b></p></div></div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">التقدّم عبر السنة</h2>${lineChart(r.curve.plan, r.curve.act, "تقدّم التلميذ")}</div></div>
   <div class="sec"><h2>حسب المادّة</h2><div class="tbl-wrap"><table class="t" style="min-width:640px"><thead><tr><th>المادّة</th><th>الجاهزيّة</th><th>الدروس (كلّ السنة)</th><th>الاختبارات (كلّ السنة)</th><th>المعدّل</th></tr></thead><tbody>${r.per.map(x=>`<tr><td>${x.c.icon} ${x.c.name}</td><td><span class="cell ${cellCls(x.r)}">${pct(x.r)}%</span></td><td>${x.all.done}/${x.all.lessons}</td><td>${x.all.taken}/${x.all.tests}</td><td>${P(x.all.avg)}</td></tr>`).join("")}</tbody></table></div></div>
@@ -463,21 +459,12 @@ async function studentView(cid, sid){
 const weekName = i=>{ const w=CAL.W[i]; return `الأسبوع ${w.inSem} · ${CAL.sems[w.sem-1].name}`; };
 async function classesView(){
   shell("classes", loading());
-  try{ OVERVIEW = await rpc("staff_overview"); }catch(e){ return shell("classes", `<p class="msg">${errText(e)}</p>`); }
-  let h=`<div class="head"><h1>الأقسام</h1>${ME.role==="admin"?`<div class="acts"><button class="btn sun" onclick="classModal()">${icon("plus")} قسم جديد</button></div>`:""}</div>`;
-  h+= OVERVIEW.length ? `<div class="tbl-wrap"><table class="t" style="min-width:600px"><thead><tr><th>القسم</th><th>الرمز</th><th>التلاميذ</th><th>نشطون (7 أيّام)</th><th>المعلّمون</th><th></th></tr></thead><tbody>`+OVERVIEW.map(c=>`<tr><td class="n"><a href="#/class/${c.id}">${esc(c.name)}</a></td><td dir="ltr" style="text-align:right">${esc(c.code)}</td><td>${c.students}</td><td>${c.active7}</td><td>${c.teachers.map(t=>esc(t.name||t.email)).join("، ")||"—"}</td><td>${ME.role==="admin"?`<button class="btn sm ghost" onclick="classModal('${c.id}')">تعديل</button> ${+c.students===0?`<button class="btn sm ghost" onclick="deleteClass('${c.id}')">حذف</button>`:""}`:""}</td></tr>`).join("")+`</tbody></table></div>` :
-    `<div class="card empty">${ME.role==="admin"?"لا توجد أقسام بعد. ابدأ بإنشاء قسم، ثمّ أضف إليه التلاميذ.":"لم تُسنَد إليك أقسام بعد."}</div>`;
-  h+=`<p class="note sec">رمز القسم (حروف لاتينيّة وأرقام، مثل <b dir="ltr">6a</b>) يبدأ به اسم مستخدم كلّ تلميذ: <b dir="ltr">6a-01</b>، <b dir="ltr">6a-02</b>… ولا يتغيّر بعد الإنشاء.</p>`;
+  try{ OVERVIEW = await rpc("staff_overview",{p_app:APP}); }catch(e){ return shell("classes", `<p class="msg">${errText(e)}</p>`); }
+  let h=`<div class="head"><h1>الأقسام</h1>${ME.role==="super"?`<div class="acts"><a class="btn ghost" href="${DASH}#structure">إدارة الأقسام في لوحة المدرسة</a></div>`:""}</div>`;
+  h+= OVERVIEW.length ? `<div class="tbl-wrap"><table class="t" style="min-width:640px"><thead><tr><th>القسم</th><th>الفرع</th><th>الرمز</th><th>التلاميذ</th><th>نشطون (7 أيّام)</th><th>المعلّمون</th></tr></thead><tbody>`+OVERVIEW.map(c=>`<tr><td class="n"><a href="#/class/${c.id}">${esc(c.name)}</a></td><td>${esc(c.branch_name)}</td><td dir="ltr" style="text-align:right">${esc(c.code)}</td><td>${c.students}</td><td>${c.active7}</td><td>${c.teachers.map(t=>esc(t.name)).join("، ")||"—"}</td></tr>`).join("")+`</tbody></table></div>` :
+    `<div class="card empty">${ME.role==="teacher"?"لم تُسنَد إليك أقسام بعد.":"لا توجد أقسام بعد."}</div>`;
+  if(ME.role!=="teacher") h+=`<p class="note sec">رمز القسم يبدأ به اسم مستخدم كلّ تلميذ: <b dir="ltr">tey6a-01</b>، <b dir="ltr">tey6a-02</b>… ${ME.role==="super"?"تُنشأ الأقسام وتُنقل بين المستويات من لوحة المدرسة.":"يُنشئ المشرف العامّ الأقسام، ويمكنك تسجيل التلاميذ فيها."}</p>`;
   shell("classes", h);
-}
-async function staffView(){
-  shell("staff", loading());
-  try{ STAFF = await rpc("admin_list_staff"); OVERVIEW = OVERVIEW || await rpc("staff_overview"); }catch(e){ return shell("staff", `<p class="msg">${errText(e)}</p>`); }
-  const cname = id=> (OVERVIEW.find(c=>c.id===id)||{}).name || "";
-  let h=`<div class="head"><h1>الطاقم</h1><div class="acts"><button class="btn sun" onclick="staffModal()">${icon("plus")} إضافة عضو</button></div></div>
-  <div class="tbl-wrap"><table class="t" style="min-width:600px"><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الأقسام</th><th></th></tr></thead><tbody>${STAFF.map(s=>`<tr><td>${esc(s.name||"—")}</td><td dir="ltr" style="text-align:right">${esc(s.email)}</td><td>${s.role==="admin"?"مدير":"معلّم"}</td><td>${s.role==="admin"?"كلّ الأقسام":(s.classes.map(cname).join("، ")||"—")}</td><td><button class="btn sm ghost" onclick="staffModal('${s.id}')">تعديل</button> ${s.id!==ME.id?`<button class="btn sm ghost" onclick="removeStaff('${s.id}')">إزالة</button>`:""}</td></tr>`).join("")}</tbody></table></div>
-  <div class="note sec"><b>لإضافة معلّم:</b> أنشئ له حسابًا أوّلًا في Supabase من <b>Authentication ← Users ← Add user</b> (بريد وكلمة مرور، مع تفعيل Auto Confirm)، ثمّ أضفه هنا بالبريد نفسه واختر أقسامه.</div>`;
-  shell("staff", h);
 }
 
 /* ---------- النوافذ والإجراءات ---------- */
@@ -540,53 +527,34 @@ async function toggleActive(cid,sid,on){ if(!on && !confirm("إيقاف الحس
   try{ await rpc("staff_update_student",{p_student:sid,p_name:null,p_active:on}); await loadClass(cid,true); studentView(cid,sid); }catch(e){ alert(errText(e)); } }
 async function deleteStudent(cid,sid){ const r=CLASSCACHE[cid].rows.find(x=>x.s.id===sid);
   if(prompt(`الحذف نهائيّ ويمحو كلّ بيانات «${r.s.name}» وتقدّمه. للتأكيد اكتب: حذف`)!=="حذف") return;
-  try{ await rpc("admin_delete_student",{p_student:sid}); await loadClass(cid,true); location.hash="#/class/"+cid; }catch(e){ alert(errText(e)); } }
-function classModal(id){
-  const c = id ? OVERVIEW.find(x=>x.id===id) : null;
-  modal(`<h2>${c?"تعديل القسم":"قسم جديد"}</h2><div style="display:grid;gap:12px"><label class="f">اسم القسم<input type="text" id="cn" value="${c?esc(c.name):""}" placeholder="السادسة أ"></label>
-  <label class="f">رمز القسم (لاتينيّ)<input type="text" id="cc" dir="ltr" value="${c?esc(c.code):""}" placeholder="6a" ${c?"disabled":""}></label><p class="msg" id="cm"></p>
-  <div style="display:flex;gap:8px"><button class="btn" onclick="saveClass(${c?`'${c.id}'`:"null"})">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div></div>`);
-}
-async function saveClass(id){ const n=$("#cn").value.trim(), code=$("#cc").value.trim(); if(!n||(!id&&!code)){ $("#cm").textContent="املأ الاسم والرمز."; return; }
-  try{ await rpc("admin_save_class",{p_id:id,p_name:n,p_code:code||"x"}); closeModal(); classesView(); }catch(e){ $("#cm").textContent=errText(e); } }
-async function deleteClass(id){ if(!confirm("حذف هذا القسم الفارغ؟")) return; try{ await rpc("admin_delete_class",{p_id:id}); classesView(); }catch(e){ alert(errText(e)); } }
-function staffModal(id){
-  const s = id ? STAFF.find(x=>x.id===id) : null;
-  modal(`<h2>${s?"تعديل عضو":"إضافة عضو إلى الطاقم"}</h2><div style="display:grid;gap:12px"><label class="f">البريد (كما أُنشئ في Supabase)<input type="email" id="se" dir="ltr" value="${s?esc(s.email):""}" ${s?"disabled":""}></label>
-  <label class="f">الاسم<input type="text" id="sn" value="${s?esc(s.name):""}"></label><label class="f">الدور<select id="sr"><option value="teacher" ${s&&s.role==="teacher"?"selected":""}>معلّم: يرى أقسامه فقط</option><option value="admin" ${s&&s.role==="admin"?"selected":""}>مدير: يرى كلّ شيء ويدير الحسابات</option></select></label>
-  <fieldset style="border:1.5px solid var(--line);border-radius:14px;padding:10px 12px"><legend class="small muted">الأقسام (للمعلّم)</legend>${OVERVIEW.map(c=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" value="${c.id}" class="scls" ${s&&s.classes.includes(c.id)?"checked":""}> ${esc(c.name)}</label>`).join("")||`<span class="muted small">لا توجد أقسام بعد.</span>`}</fieldset>
-  <p class="msg" id="sm"></p><div style="display:flex;gap:8px"><button class="btn" onclick="saveStaff()">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div></div>`);
-}
-async function saveStaff(){ const em=$("#se").value.trim(); if(!em){ $("#sm").textContent="أدخل البريد."; return; }
-  const cls=[...document.querySelectorAll(".scls:checked")].map(x=>x.value);
-  try{ await rpc("admin_save_staff",{p_email:em,p_name:$("#sn").value,p_role:$("#sr").value,p_classes:cls}); closeModal(); staffView(); }catch(e){ $("#sm").textContent=errText(e); } }
-async function removeStaff(id){ if(!confirm("إزالة هذا العضو من الطاقم؟ لن يتمكّن من فتح اللوحة.")) return; try{ await rpc("admin_remove_staff",{p_user:id}); staffView(); }catch(e){ alert(errText(e)); } }
+  try{ await rpc("super_delete_student",{p_student:sid}); await loadClass(cid,true); location.hash="#/class/"+cid; }catch(e){ alert(errText(e)); } }
 function downloadCSV(name, rows){
   const csv="﻿"+rows.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function exportCSV(cid){
   const C=CLASSCACHE[cid]; if(!C) return;
-  const head=["الاسم","رقم التلميذ","اسم المستخدم","الجاهزيّة %",...D.courses.map(c=>c.name+" %"),"الدروس المنجزة","الدروس المقرّرة حتّى الآن","الاختبارات المنجزة","معدّل الاختبارات %","آخر دخول","تنبيهات"];
+  const head=["الاسم","رقم التلميذ","اسم المستخدم","الجاهزيّة %",...coursesOf(C).map(c=>c.name+" %"),"الدروس المنجزة","الدروس المقرّرة حتّى الآن","الاختبارات المنجزة","معدّل الاختبارات %","آخر دخول","تنبيهات"];
   downloadCSV(`${C.cls.name}-${new Date().toISOString().slice(0,10)}.csv`, [head, ...C.rows.map(r=>[r.s.name,r.s.no?"'"+r.s.no:"",r.s.username,pct(r.overall),...r.per.map(x=>pct(x.r)),r.doneL,r.expL,Object.keys(r.tests).length,r.avg==null?"":pct(r.avg),r.s.last_seen?r.s.last_seen.slice(0,10):"",r.flags.map(f=>FLAGTXT[f][1]).join(" / ")])]);
 }
 
 /* ---------- التوجيه والتشغيل ---------- */
 function route(){
-  if(!SES || !ME) return;
+  if(!ME) return;
   const [r,a,b] = location.hash.replace(/^#\/?/,"").split("/");
   if(r==="classes") classesView();
   else if(r==="class" && a) classView(a);
   else if(r==="student" && a && b) studentView(a,b);
-  else if(r==="staff" && ME.role==="admin") staffView();
   else overview();
 }
 async function start(){
-  try{ ME = await rpc("staff_me"); }catch(e){ if(e.code==="NOT_STAFF"){ SES=null; localStorage.removeItem(SKEY_STAFF); return loginView(ERR.NOT_STAFF); } return loginView("تعذّر الاتّصال. حاول مجدّدًا."); }
+  try{ ME = await rpc("staff_me"); }
+  catch(e){ if(e.code==="EXPIRED") return; document.getElementById("root").innerHTML=`<div class="empty">تعذّر الاتّصال. <a href="">أعد المحاولة</a>.</div>`; return; }
   route();
 }
 window.addEventListener("hashchange", ()=>{ SEARCH=""; route(); });
-if(SES && CFG.supabaseUrl) start(); else loginView();
+if(!CFG.supabaseUrl) document.getElementById("root").innerHTML=`<div class="empty">لم يُضبط الاتّصال بقاعدة البيانات بعد (config.js).</div>`;
+else if(!StaffAuth.has()) toLogin(); else start();
 </script>
 </body>
 </html>
