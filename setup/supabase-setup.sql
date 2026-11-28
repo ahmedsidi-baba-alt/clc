@@ -42,8 +42,10 @@ create table if not exists public.students (
   failed       int not null default 0,
   locked_until timestamptz,
   created_at   timestamptz not null default now(),
-  last_seen    timestamptz
+  last_seen    timestamptz,
+  student_no   text not null default ''        -- رقم التلميذ في سجلّات المدرسة (اختياريّ)
 );
+alter table public.students add column if not exists student_no text not null default '';
 create index if not exists students_class_idx on public.students(class_id);
 
 create table if not exists public.student_sessions (
@@ -254,7 +256,7 @@ begin
   if not public._can_see_class(p_class) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   return jsonb_build_object(
     'class',    (select jsonb_build_object('id', id, 'name', name, 'code', code) from classes where id = p_class),
-    'students', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', full_name, 'username', username, 'active', active, 'last_seen', last_seen, 'created_at', created_at) order by full_name) from students where class_id = p_class), '[]'),
+    'students', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', full_name, 'username', username, 'no', student_no, 'active', active, 'last_seen', last_seen, 'created_at', created_at) order by full_name) from students where class_id = p_class), '[]'),
     'tests',    coalesce((select jsonb_agg(jsonb_build_array(r.student_id, r.test_id, r.best, r.last, r.n, r.d)) from test_results r join students s on s.id = r.student_id where s.class_id = p_class), '[]'),
     'lessons',  coalesce((select jsonb_agg(jsonb_build_array(l.student_id, l.k, l.p, l.m)) from lesson_progress l join students s on s.id = l.student_id where s.class_id = p_class), '[]'),
     'days',     coalesce((select jsonb_object_agg(m.student_id, m.days) from student_meta m join students s on s.id = m.student_id where s.class_id = p_class), '{}')
@@ -280,6 +282,34 @@ begin
     pn := public._new_pin();
     insert into students(class_id, full_name, username, pin_hash) values (p_class, left(nm, 120), un, crypt(pn, gen_salt('bf', 8))) returning id into sid;
     student_id := sid; full_name := nm; username := un; pin := pn; return next;
+  end loop;
+end $$;
+
+-- إضافة تلاميذ من جدول (رقم التلميذ + الاسم)؛ يتجاهل رقمًا مسجَّلًا من قبل
+create or replace function public.staff_add_students_rows(p_class uuid, p_rows jsonb)
+returns table(student_id uuid, full_name text, username text, pin text, student_no text, skipped boolean)
+language plpgsql security definer set search_path = public, extensions as $$
+declare c classes%rowtype; r jsonb; nm text; sno text; num int; un text; pn text; sid uuid;
+begin
+  if not public._can_see_class(p_class) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 500 then raise exception 'TOO_MANY' using errcode = 'P0001'; end if;
+  select * into c from classes where id = p_class;
+  select coalesce(max((regexp_match(s.username, '-(\d+)$'))[1]::int), 0) into num from students s where s.class_id = p_class;
+  for r in select * from jsonb_array_elements(p_rows) loop
+    nm := left(trim(regexp_replace(coalesce(r->>'name',''), '\s+', ' ', 'g')), 120);
+    sno := left(trim(coalesce(r->>'no','')), 40);
+    continue when nm = '';
+    if sno <> '' then
+      select s.id, s.full_name, s.username into sid, full_name, username from students s where s.student_no = sno limit 1;
+      if found then student_id := sid; pin := null; student_no := sno; skipped := true; return next; continue; end if;
+    end if;
+    loop
+      num := num + 1; un := lower(c.code) || '-' || lpad(num::text, 2, '0');
+      exit when not exists(select 1 from students s where s.username = un);
+    end loop;
+    pn := public._new_pin();
+    insert into students(class_id, full_name, username, pin_hash, student_no) values (p_class, nm, un, crypt(pn, gen_salt('bf', 8)), sno) returning id into sid;
+    student_id := sid; full_name := nm; username := un; pin := pn; student_no := sno; skipped := false; return next;
   end loop;
 end $$;
 
@@ -385,6 +415,7 @@ grant execute on function public.staff_me()                                     
 grant execute on function public.staff_overview()                                              to authenticated;
 grant execute on function public.staff_class_data(uuid)                                        to authenticated;
 grant execute on function public.staff_add_students(uuid, text[])                              to authenticated;
+grant execute on function public.staff_add_students_rows(uuid, jsonb)                          to authenticated;
 grant execute on function public.staff_reset_pin(uuid)                                         to authenticated;
 grant execute on function public.staff_update_student(uuid, text, boolean)                     to authenticated;
 grant execute on function public.admin_delete_student(uuid)                                    to authenticated;

@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<!-- سياسة أمان المحتوى (انظر index.html). إن استعملتَ نطاقًا خاصًّا لـ Supabase فأضفه إلى connect-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="referrer" content="no-referrer">
 <title>لوحة متابعة التلاميذ · مجمع مدارس الحاج امحمد شالانج</title>
 <link rel="icon" href="school-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,8 +139,7 @@ const save = ()=>{ try{ localStorage.setItem(SKEY, JSON.stringify(ST)); }catch(e
 if(ST.theme) document.documentElement.setAttribute("data-theme", ST.theme);
 
 const $ = s=>document.querySelector(s);
-const esc = s=>String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const isUUID = s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s||""));
+const esc = s=>String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const AR = n=>String(n);
 const pct = x=>Math.round(Math.max(0,Math.min(1,x||0))*100);
 const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -435,18 +431,18 @@ async function classView(id){
    <div class="kpi k3"><b>${pct(avg(r=>r.expL?r.doneL/r.expL:0))}%</b><span>من الدروس المقرّرة حتّى الآن أُنجزت</span></div><div class="kpi k4"><b>${flagged("late")+flagged("low")}</b><span>تلميذًا يحتاج متابعة</span></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">تقدّم القسم عبر السنة</h2>${lineChart(plan, act2, "متوسّط القسم")}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">الوحدات الأضعف في القسم</h2>${weakMods.length?`<div class="list">`+weakMods.map(m=>`<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>${m.c.name} · ${m.s.length} نتيجة</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`).join("")+`</div>`:`<p class="muted">تظهر هنا الوحدات بعد أن يُنجز التلاميذ بعض الاختبارات.</p>`}</div></div>
-  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<input type="search" placeholder="بحث بالاسم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
+  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
   shell("classes", h); drawTable(id);
 }
 function drawTable(id){
   const C=CLASSCACHE[id]; if(!C) return;
-  let rows=C.rows.filter(r=>FILTER==="all"||r.flags.includes(FILTER)).filter(r=>!SEARCH||r.s.name.includes(SEARCH)||r.s.username.includes(SEARCH.toLowerCase()));
+  let rows=C.rows.filter(r=>FILTER==="all"||r.flags.includes(FILTER)).filter(r=>!SEARCH||r.s.name.includes(SEARCH)||r.s.username.includes(SEARCH.toLowerCase())||(r.s.no||'').includes(SEARCH));
   const key={name:r=>r.s.name, ready:r=>r.overall, lessons:r=>r.expL?r.doneL/r.expL:0, tests:r=>r.avg==null?-1:r.avg, seen:r=>r.idleDays==null?1e9:r.idleDays};
   D.courses.forEach(c=>key["c_"+c.id]=r=>r.per.find(x=>x.c===c).r);
   const f=key[SORT.k]||key.name; rows=rows.slice().sort((a,b)=>{ const x=f(a),y=f(b); return (x<y?-1:x>y?1:0)*(SORT.asc?1:-1); });
   const th=(k,l)=>`<th class="${SORT.k===k?"sorted"+(SORT.asc?" asc":""):""}" onclick="SORT={k:'${k}',asc:SORT.k==='${k}'?!SORT.asc:${k==="name"}};drawTable('${id}')">${l}</th>`;
   document.getElementById("tbl").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr>${th("name","التلميذ")}${th("ready","الجاهزيّة")}${D.courses.map(c=>th("c_"+c.id,`<span title="${c.name}">${c.icon}</span>`)).join("")}${th("lessons","الدروس المقرّرة")}${th("tests","معدّل الاختبارات")}${th("seen","آخر دخول")}<th>تنبيهات</th></tr></thead><tbody>`+
-   rows.map(r=>`<tr><td class="n"><a href="#/student/${id}/${r.s.id}">${esc(r.s.name)}</a><span>${esc(r.s.username)}</span></td><td><span class="cell ${cellCls(r.overall)}">${pct(r.overall)}%</span></td>${r.per.map(x=>`<td><span class="cell ${cellCls(x.all.taken||x.all.done?x.r:null)}" title="${x.c.name}">${pct(x.r)}</span></td>`).join("")}<td>${r.doneL}/${r.expL}</td><td>${P(r.avg)} <span class="muted small">(${Object.keys(r.tests).length})</span></td><td>${ago(r.s.last_seen)}</td><td>${flagsHTML(r.flags)}</td></tr>`).join("")+`</tbody></table></div>` :
+   rows.map(r=>`<tr><td class="n"><a href="#/student/${id}/${r.s.id}">${esc(r.s.name)}</a><span>${esc(r.s.username)}${r.s.no?` · ${esc(r.s.no)}`:""}</span></td><td><span class="cell ${cellCls(r.overall)}">${pct(r.overall)}%</span></td>${r.per.map(x=>`<td><span class="cell ${cellCls(x.all.taken||x.all.done?x.r:null)}" title="${x.c.name}">${pct(x.r)}</span></td>`).join("")}<td>${r.doneL}/${r.expL}</td><td>${P(r.avg)} <span class="muted small">(${Object.keys(r.tests).length})</span></td><td>${ago(r.s.last_seen)}</td><td>${flagsHTML(r.flags)}</td></tr>`).join("")+`</tbody></table></div>` :
    `<div class="card empty">${C.rows.length?"لا يوجد تلاميذ يطابقون هذا التصفية.":"لا يوجد تلاميذ في هذا القسم بعد. أضفهم من زرّ «إضافة تلاميذ»."}</div>`;
 }
 async function studentView(cid, sid){
@@ -455,7 +451,7 @@ async function studentView(cid, sid){
   const r=C.rows.find(x=>x.s.id===sid); if(!r) return shell("classes", `<div class="card empty">هذا التلميذ غير موجود.</div>`);
   const recent = Object.entries(r.tests).map(([id,v])=>({t:TESTBY.get(id),v})).filter(x=>x.t).sort((a,b)=>(b.v.d||0)-(a.v.d||0)).slice(0,8);
   let h=`<div class="crumb"><a href="#/classes">الأقسام</a> › <a href="#/class/${cid}">${esc(C.cls.name)}</a></div>
-  <div class="head"><div><h1>${esc(r.s.name)}</h1><p class="muted" style="margin:4px 0 0"><b dir="ltr">${esc(r.s.username)}</b> · آخر دخول: ${ago(r.s.last_seen)} · أيّام التدرّب هذا الأسبوع: ${r.wk}</p><div style="margin-top:6px">${flagsHTML(r.flags)}</div></div>
+  <div class="head"><div><h1>${esc(r.s.name)}</h1><p class="muted" style="margin:4px 0 0"><b dir="ltr">${esc(r.s.username)}</b>${r.s.no?` · رقم التلميذ <b dir="ltr">${esc(r.s.no)}</b>`:""} · آخر دخول: ${ago(r.s.last_seen)} · أيّام التدرّب هذا الأسبوع: ${r.wk}</p><div style="margin-top:6px">${flagsHTML(r.flags)}</div></div>
    <div class="acts"><button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>${ME.role==="admin"?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
   <div class="grid g2"><div class="card prof">${ring(r.overall,"الجاهزيّة")}<div><div class="grid g4" style="grid-template-columns:repeat(2,1fr)"><div class="kpi k3"><b>${r.doneL}/${r.expL}</b><span>دروس مقرّرة حتّى الآن</span></div><div class="kpi k4"><b>${r.takenT}/${r.expT}</b><span>اختبارات مقرّرة حتّى الآن</span></div></div><p class="small muted" style="margin:10px 0 0">معدّل كلّ الاختبارات: <b>${P(r.avg)}</b></p></div></div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">التقدّم عبر السنة</h2>${lineChart(r.curve.plan, r.curve.act, "تقدّم التلميذ")}</div></div>
@@ -488,30 +484,55 @@ async function staffView(){
 function modal(html){ const m=document.createElement("div"); m.className="modal"; m.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`; m.addEventListener("click",e=>{ if(e.target===m) m.remove(); }); document.body.appendChild(m); const f=m.querySelector("input,textarea,select"); if(f) f.focus(); return m; }
 const closeModal = ()=>{ const m=document.querySelector(".modal"); if(m) m.remove(); };
 function addStudentsModal(cid){
-  modal(`<h2>إضافة تلاميذ</h2><p class="muted small" style="margin-top:0">اسم واحد في كلّ سطر (يمكن النسخ من Excel). يُنشأ لكلّ تلميذ اسم مستخدم ورمز سرّيّ من 8 أرقام.</p>
-  <textarea id="names" placeholder="أحمد محمد سالم&#10;مريم سيدي محمد&#10;…"></textarea><p class="msg" id="am"></p>
+  modal(`<h2>إضافة تلاميذ</h2><p class="muted small" style="margin-top:0">انسخ من Excel عمودَي <b>رقم التلميذ</b> و<b>الاسم</b> (أو عمود الأسماء وحده) والصقهما هنا. يُنشأ لكلّ تلميذ اسم مستخدم ورمز سرّيّ من 6 أرقام. التلميذ الذي سُجِّل رقمه من قبل لا يُكرَّر.</p>
+  <textarea id="names" placeholder="1023&#9;أحمد محمد سالم&#10;1024&#9;مريم سيدي محمد&#10;…" oninput="previewRows()"></textarea><div id="pv" class="small muted" style="margin:6px 0"></div><p class="msg" id="am"></p>
   <div class="head" style="margin:0"><div class="acts" style="margin:0"><button class="btn" id="ab" onclick="addStudents('${cid}')">إنشاء الحسابات</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div></div>`);
 }
+/* قراءة ما يُلصق من Excel: رقم التلميذ (إن وُجد) + الاسم، ولو كان الاسم موزّعًا على عمودين */
+function parseRows(text){
+  const ID=/^[A-Za-z]{0,4}[-\/]?\d[\d\-\/]{0,24}$/, LET=/[A-Za-z؀-ۿ]/, HEAD=/(^|\s)(الاسم|اسم|الرقم|رقم|اللقب|name|nom|prénom|numéro|n°|id|matricule)(\s|$)/i;
+  const out=[];
+  text.split(/\r?\n/).forEach((line,i)=>{
+    const cells=(line.includes("\t")?line.split("\t"):line.split(";")).map(c=>c.replace(/\s+/g," ").trim()).filter(Boolean);
+    if(!cells.length) return;
+    let no=""; const parts=[];
+    cells.forEach(c=>{ if(!no && ID.test(c)) no=c; else if(LET.test(c)) parts.push(c); });
+    if(i===0 && !no && parts.some(p=>HEAD.test(p))) return;     // سطر العناوين
+    const name=parts.join(" ");
+    if(name && !(no && out.some(x=>x.no===no))) out.push({no, name});   // رقم مكرّر داخل اللصق يُؤخذ مرّة واحدة
+  });
+  return out;
+}
+function previewRows(){
+  const r=parseRows($("#names").value), n=r.filter(x=>x.no).length;
+  const cnt=k=>k===1?"حساب واحد":k===2?"حسابان":k<=10?`${k} حسابات`:`${k} حسابًا`;
+  $("#pv").innerHTML = r.length ? `سيُنشأ <b>${cnt(r.length)}</b>${n?`، منها ${n} برقم تلميذ`:""}. أوّلها: ${r.slice(0,3).map(x=>esc(x.name)+(x.no?` <span dir="ltr">(${esc(x.no)})</span>`:"")).join("، ")}` : "";
+}
 async function addStudents(cid){
-  const names=$("#names").value.split(/\r?\n/).map(s=>s.split("\t")[0].trim()).filter(Boolean);
-  if(!names.length){ $("#am").textContent="أضف اسمًا واحدًا على الأقلّ."; return; }
+  const rows=parseRows($("#names").value);
+  if(!rows.length){ $("#am").textContent="أضف اسمًا واحدًا على الأقلّ."; return; }
+  if(rows.length>500){ $("#am").textContent="الحدّ الأقصى 500 تلميذ في المرّة الواحدة."; return; }
   $("#ab").disabled=true;
-  try{ const res=await rpc("staff_add_students",{p_class:cid,p_names:names}); delete CLASSCACHE[cid]; closeModal(); showCards(cid,res,true); }
+  try{
+    const res=await rpc("staff_add_students_rows",{p_class:cid,p_rows:rows});
+    delete CLASSCACHE[cid]; closeModal();
+    showCards(cid,res.filter(x=>!x.skipped),true,res.filter(x=>x.skipped));
+  }
   catch(e){ $("#am").textContent=errText(e); $("#ab").disabled=false; }
 }
-function showCards(cid, list, isNew){
+function showCards(cid, list, isNew, skipped){
   const C=CLASSCACHE[cid]; const cname = C?C.cls.name : ((OVERVIEW||[]).find(c=>c.id===cid)||{}).name || "";
   const appUrl = new URL("index.html", location.href).href;
-  document.getElementById("print").innerHTML = list.map(s=>`<div class="pc"><div class="hd"><img src="school-logo.jpg" alt=""><div><b>مجمع مدارس الحاج امحمد شالانج</b><span>مساري إلى الإعداديّة · ${esc(cname)}</span></div></div><div class="nm">${esc(s.full_name)}</div><div class="row"><span>اسم المستخدم</span><b>${esc(s.username)}</b></div><div class="row"><span>الرمز السرّيّ</span><b>${esc(s.pin)}</b></div><div class="ft">أفتح التطبيق: <span dir="ltr">${esc(appUrl)}</span><br>أحتفظ بهذه البطاقة ولا أعطي رمزي لأحد.</div></div>`).join("");
-  modal(`<h2>${isNew?"تمّ إنشاء الحسابات":"الرمز السرّيّ الجديد"}</h2><p class="note" style="margin-top:0">⚠️ هذه الرموز تظهر <b>مرّة واحدة فقط</b>. اطبع البطاقات أو نزّل الملفّ الآن. إن ضاع رمز، أنشئ رمزًا جديدًا من صفحة التلميذ.</p>
-   <div class="tbl-wrap" style="margin:12px 0"><table class="t" style="min-width:0"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الرمز السرّيّ</th></tr></thead><tbody>${list.map(s=>`<tr><td>${esc(s.full_name)}</td><td dir="ltr" style="text-align:right">${esc(s.username)}</td><td class="pin" style="font-size:1.1rem">${esc(s.pin)}</td></tr>`).join("")}</tbody></table></div>
+  document.getElementById("print").innerHTML = list.map(s=>`<div class="pc"><div class="hd"><img src="school-logo.jpg" alt=""><div><b>مجمع مدارس الحاج امحمد شالانج</b><span>مساري إلى الإعداديّة · ${esc(cname)}</span></div></div><div class="nm">${esc(s.full_name)}</div>${s.student_no?`<div class="row"><span>رقم التلميذ</span><b>${esc(s.student_no)}</b></div>`:""}<div class="row"><span>اسم المستخدم</span><b>${esc(s.username)}</b></div><div class="row"><span>الرمز السرّيّ</span><b>${esc(s.pin)}</b></div><div class="ft">أفتح التطبيق: <span dir="ltr">${esc(appUrl)}</span><br>أحتفظ بهذه البطاقة ولا أعطي رمزي لأحد.</div></div>`).join("");
+  modal(`<h2>${isNew?"تمّ إنشاء الحسابات":"الرمز السرّيّ الجديد"}</h2>${skipped&&skipped.length?`<p class="note" style="margin-top:0">${skipped.length===1?"تلميذ واحد لم يُنشأ له حساب لأنّ رقمه مسجّل من قبل":`${skipped.length} من التلاميذ لم تُنشأ لهم حسابات لأنّ أرقامهم مسجّلة من قبل`}: ${skipped.map(x=>esc(x.full_name)+` <span dir="ltr">(${esc(x.student_no)} · ${esc(x.username)})</span>`).join("، ")}. إن ضاع رمز أحدهم، افتح صفحته واضغط «رمز سرّيّ جديد».</p>`:""}${list.length?"":`<p>لا حسابات جديدة.</p>`}<p class="note" style="margin-top:0">⚠️ هذه الرموز تظهر <b>مرّة واحدة فقط</b>. اطبع البطاقات أو نزّل الملفّ الآن. إن ضاع رمز، أنشئ رمزًا جديدًا من صفحة التلميذ.</p>
+   <div class="tbl-wrap" style="margin:12px 0"><table class="t" style="min-width:0"><thead><tr><th>الاسم</th><th>رقم التلميذ</th><th>اسم المستخدم</th><th>الرمز السرّيّ</th></tr></thead><tbody>${list.map(s=>`<tr><td>${esc(s.full_name)}</td><td dir="ltr" style="text-align:right">${esc(s.student_no||"")}</td><td dir="ltr" style="text-align:right">${esc(s.username)}</td><td class="pin" style="font-size:1.1rem">${esc(s.pin)}</td></tr>`).join("")}</tbody></table></div>
    <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sun" onclick="print()">${icon("print")} طباعة البطاقات</button><button class="btn ghost" id="dlc">${icon("dl")} تنزيل CSV</button><button class="btn ghost" onclick="closeModal();route()">تمّ</button></div>`);
-  $("#dlc").onclick=()=>downloadCSV(`بطاقات-${cname}.csv`, [["الاسم","اسم المستخدم","الرمز السرّيّ"], ...list.map(s=>[s.full_name,s.username,"'"+s.pin])]);
+  $("#dlc").onclick=()=>downloadCSV(`بطاقات-${cname}.csv`, [["الاسم","رقم التلميذ","اسم المستخدم","الرمز السرّيّ"], ...list.map(s=>[s.full_name,s.student_no?"'"+s.student_no:"",s.username,"'"+s.pin])]);
 }
 async function resetPin(cid,sid){
   const r=CLASSCACHE[cid].rows.find(x=>x.s.id===sid);
   if(!confirm(`إنشاء رمز سرّيّ جديد لـ«${r.s.name}»؟ سيُسجَّل خروجه من كلّ الأجهزة، ويدخل بالرمز الجديد. لن يضيع تقدّمه.`)) return;
-  try{ const pin=await rpc("staff_reset_pin",{p_student:sid}); showCards(cid,[{full_name:r.s.name,username:r.s.username,pin}],false); }catch(e){ alert(errText(e)); }
+  try{ const pin=await rpc("staff_reset_pin",{p_student:sid}); showCards(cid,[{full_name:r.s.name,username:r.s.username,student_no:r.s.no||'',pin}],false); }catch(e){ alert(errText(e)); }
 }
 async function renameStudent(cid,sid){ const r=CLASSCACHE[cid].rows.find(x=>x.s.id===sid); const nm=prompt("الاسم الكامل للتلميذ:", r.s.name); if(!nm||nm.trim()===r.s.name) return;
   try{ await rpc("staff_update_student",{p_student:sid,p_name:nm,p_active:null}); await loadClass(cid,true); studentView(cid,sid); }catch(e){ alert(errText(e)); } }
@@ -541,15 +562,13 @@ async function saveStaff(){ const em=$("#se").value.trim(); if(!em){ $("#sm").te
   try{ await rpc("admin_save_staff",{p_email:em,p_name:$("#sn").value,p_role:$("#sr").value,p_classes:cls}); closeModal(); staffView(); }catch(e){ $("#sm").textContent=errText(e); } }
 async function removeStaff(id){ if(!confirm("إزالة هذا العضو من الطاقم؟ لن يتمكّن من فتح اللوحة.")) return; try{ await rpc("admin_remove_staff",{p_user:id}); staffView(); }catch(e){ alert(errText(e)); } }
 function downloadCSV(name, rows){
-  // نصّ يبدأ بـ = + - @ قد يُنفَّذ صيغةً في Excel: يُسبَق بفاصلة عليا ليبقى نصًّا
-  const safe = v=> typeof v==="string" && /^[=+\-@\t\r]/.test(v) ? "'"+v : v;
-  const csv="﻿"+rows.map(r=>r.map(v=>{ const s=String(v==null?"":safe(v)); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }).join(",")).join("\r\n");
+  const csv="﻿"+rows.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function exportCSV(cid){
   const C=CLASSCACHE[cid]; if(!C) return;
-  const head=["الاسم","اسم المستخدم","الجاهزيّة %",...D.courses.map(c=>c.name+" %"),"الدروس المنجزة","الدروس المقرّرة حتّى الآن","الاختبارات المنجزة","معدّل الاختبارات %","آخر دخول","تنبيهات"];
-  downloadCSV(`${C.cls.name}-${new Date().toISOString().slice(0,10)}.csv`, [head, ...C.rows.map(r=>[r.s.name,r.s.username,pct(r.overall),...r.per.map(x=>pct(x.r)),r.doneL,r.expL,Object.keys(r.tests).length,r.avg==null?"":pct(r.avg),r.s.last_seen?r.s.last_seen.slice(0,10):"",r.flags.map(f=>FLAGTXT[f][1]).join(" / ")])]);
+  const head=["الاسم","رقم التلميذ","اسم المستخدم","الجاهزيّة %",...D.courses.map(c=>c.name+" %"),"الدروس المنجزة","الدروس المقرّرة حتّى الآن","الاختبارات المنجزة","معدّل الاختبارات %","آخر دخول","تنبيهات"];
+  downloadCSV(`${C.cls.name}-${new Date().toISOString().slice(0,10)}.csv`, [head, ...C.rows.map(r=>[r.s.name,r.s.no?"'"+r.s.no:"",r.s.username,pct(r.overall),...r.per.map(x=>pct(x.r)),r.doneL,r.expL,Object.keys(r.tests).length,r.avg==null?"":pct(r.avg),r.s.last_seen?r.s.last_seen.slice(0,10):"",r.flags.map(f=>FLAGTXT[f][1]).join(" / ")])]);
 }
 
 /* ---------- التوجيه والتشغيل ---------- */
@@ -557,8 +576,8 @@ function route(){
   if(!SES || !ME) return;
   const [r,a,b] = location.hash.replace(/^#\/?/,"").split("/");
   if(r==="classes") classesView();
-  else if(r==="class" && isUUID(a)) classView(a);
-  else if(r==="student" && isUUID(a) && isUUID(b)) studentView(a,b);
+  else if(r==="class" && a) classView(a);
+  else if(r==="student" && a && b) studentView(a,b);
   else if(r==="staff" && ME.role==="admin") staffView();
   else overview();
 }
