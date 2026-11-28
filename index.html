@@ -121,6 +121,21 @@ section{padding:64px 0}
 .points li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .points li svg{width:30px;height:30px;color:var(--leaf)}
 @media (max-width:820px){.about{grid-template-columns:1fr;gap:26px}}
+.stages-h{font-size:20px;color:var(--navy);margin:44px 0 16px}
+.stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+.stages li{position:relative;padding:0 6px;text-align:center}
+.stages li::before{content:"";position:absolute;top:21px;inset-inline-start:50%;width:100%;height:3px;background:var(--line)}
+.stages li:last-child::before{display:none}
+.stages .dot{position:relative;z-index:1;width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:#fff;border:3px solid var(--sky);color:var(--navy);font:700 17px var(--fh)}
+.stages li:last-child .dot{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.stages b{display:block;font-family:var(--fh);font-weight:600;font-size:17px;color:var(--navy)}
+.stages span{display:block;font-size:14px;color:var(--muted);line-height:1.5}
+@media (max-width:640px){.stages{grid-template-columns:1fr;gap:14px}.stages li{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;text-align:start;padding:0}
+  .stages li::before{top:44px;inset-inline-start:20px;width:3px;height:calc(100% - 30px)}.stages .dot{grid-row:span 2;margin:0}}
+.reg-info{list-style:none;margin:18px 0 0;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);display:grid;gap:8px}
+.reg-info .when{font-weight:600;color:var(--navy)}
+.reg-info li.doc{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start}
+.reg-info li.doc svg{width:22px;height:22px;color:var(--leaf)}
 .gallery{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:36px}
 .gallery figure{margin:0}
 .gallery img{width:100%;height:clamp(200px,28vw,330px);object-fit:cover;border-radius:16px}
@@ -229,6 +244,7 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
       </div>
       <ul class="points" id="points"></ul>
     </div>
+    <div class="wrap"><h3 class="stages-h" data-t="stages_h"></h3><ol class="stages" id="stages"></ol></div>
     <div class="wrap gallery">
       <figure><img src="assets/facade.webp" alt="" data-alt="alt_facade" width="1024" height="514" loading="lazy"><figcaption data-t="cap_facade"></figcaption></figure>
       <figure><img src="assets/meeting-room.webp" alt="" data-alt="alt_room" width="828" height="621" loading="lazy"><figcaption data-t="cap_room"></figcaption></figure>
@@ -248,6 +264,7 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
         <div class="sec-head"><h2 data-t="reg_h">التسجيل والاستفسار</h2></div>
         <p data-t="reg_p1">املؤوا الاستمارة، وستتّصل بكم إدارة المدرسة في أقرب وقت لإتمام التسجيل أو للإجابة عن سؤالكم.</p>
         <p class="note" data-t="reg_p2">نستعمل رقم الهاتف للتواصل معكم فقط.</p>
+        <ul class="reg-info" id="regInfo"></ul>
       </div>
       <form id="form" novalidate>
         <div class="seg" role="group" aria-label="نوع الطلب">
@@ -260,8 +277,7 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
         </div>
         <div class="row" id="childRow">
           <label><span data-t="f_child">اسم التلميذ</span><input name="child" maxlength="120"></label>
-          <label><span data-t="f_level">المستوى المطلوب</span><input name="level" maxlength="60" list="levels"></label>
-          <datalist id="levels"></datalist>
+          <label><span data-t="f_level">المستوى المطلوب</span><select name="level" id="levels"></select></label>
         </div>
         <label><span data-t="f_msg">رسالتكم (اختياري)</span><textarea name="message" maxlength="2000"></textarea></label>
         <div id="formMsg" role="status" aria-live="polite"></div>
@@ -308,7 +324,7 @@ var T = {
     wa_open:"سنفتح واتساب لإرسال طلبكم إلى المدرسة.",no_form:"التسجيل عبر الموقع غير مفعّل بعد. تواصلوا معنا عبر الهاتف أو زوروا المدرسة.",
     contact_h:"اتّصل بنا",c_phone:"الهاتف",c_wa:"واتساب",c_email:"البريد الإلكتروني",c_addr:"العنوان",c_hours:"أوقات الاستقبال",c_map:"الموقع على الخريطة",c_map_go:"افتح الخريطة",c_fb:"فيسبوك",
     c_empty:"ستُضاف معلومات الاتّصال قريبًا.",admin:"دخول الإدارة",rights:"جميع الحقوق محفوظة",menu:"القائمة",kind:"نوع الطلب",home:"الصفحة الرئيسية",
-    wa_text:"السلام عليكم، أرسل هذا الطلب من موقع المدرسة:",cap_facade:"واجهة فرع تيارت",cap_room:"قاعة الاجتماعات",alt_facade:"واجهة مجمع مدارس شالانج، فرع تيارت",alt_murals:"واجهة فرع تيارت وعليها رسومات توعويّة للأطفال",alt_room:"قاعة الاجتماعات في المدرسة"},
+    wa_text:"السلام عليكم، أرسل هذا الطلب من موقع المدرسة:",cap_facade:"واجهة فرع تيارت",stages_h:"مراحلنا الدراسيّة",pick_level:"اختر المستوى",other:"مستوى آخر (اكتبوه في الرسالة)",docs:"الوثائق المطلوبة:",cap_room:"قاعة الاجتماعات",alt_facade:"واجهة مجمع مدارس شالانج، فرع تيارت",alt_murals:"واجهة فرع تيارت وعليها رسومات توعويّة للأطفال",alt_room:"قاعة الاجتماعات في المدرسة"},
   fr:{skip:"Aller au contenu",nav_apps:"Plateformes",nav_about:"L'école",nav_news:"Actualités",nav_reg:"Inscription",nav_contact:"Contact",
     cta_reg:"Inscrire votre enfant",cta_apps:"Accéder aux plateformes",
     apps_h:"Plateformes d'apprentissage",apps_p:"Des leçons et des tests interactifs pour chaque niveau, à suivre à l'école ou à la maison, sur téléphone ou ordinateur.",
@@ -321,7 +337,7 @@ var T = {
     wa_open:"WhatsApp va s'ouvrir pour envoyer votre demande à l'école.",no_form:"L'inscription en ligne n'est pas encore active. Appelez-nous ou passez à l'école.",
     contact_h:"Nous contacter",c_phone:"Téléphone",c_wa:"WhatsApp",c_email:"E-mail",c_addr:"Adresse",c_hours:"Horaires d'accueil",c_map:"Plan d'accès",c_map_go:"Ouvrir la carte",c_fb:"Facebook",
     c_empty:"Les coordonnées seront ajoutées bientôt.",admin:"Espace administration",rights:"Tous droits réservés",menu:"Menu",kind:"Type de demande",home:"Accueil",
-    wa_text:"Bonjour, voici ma demande envoyée depuis le site de l'école :",cap_facade:"La façade de l'établissement de Teyarett",cap_room:"La salle de réunion",alt_facade:"Façade du Complexe Scolaire Challenge, établissement de Teyarett",alt_murals:"Façade de Teyarett ornée de fresques éducatives pour les enfants",alt_room:"La salle de réunion de l'école"}
+    wa_text:"Bonjour, voici ma demande envoyée depuis le site de l'école :",cap_facade:"La façade de l'établissement de Teyarett",stages_h:"Nos cycles d'enseignement",pick_level:"Choisir le niveau",other:"Autre niveau (précisez dans le message)",docs:"Documents à fournir :",cap_room:"La salle de réunion",alt_facade:"Façade du Complexe Scolaire Challenge, établissement de Teyarett",alt_murals:"Façade de Teyarett ornée de fresques éducatives pour les enfants",alt_room:"La salle de réunion de l'école"}
 };
 
 /* ---------- المحتوى الافتراضيّ (تغيّره الإدارة من اللوحة) ---------- */
@@ -405,6 +421,15 @@ function render(){
   $("#aboutTxt").innerHTML = S("about").split(/\n+/).filter(Boolean).map(function(p){return "<p>"+esc(p)+"</p>"}).join("");
   $("#points").innerHTML = S("points").split(/\n+/).map(function(s){return s.trim()}).filter(Boolean).map(function(p){return "<li>"+svg("check")+"<span>"+esc(p)+"</span></li>"}).join("");
 
+  // المراحل الدراسيّة
+  var stg = S("stages").split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+  $(".stages-h").style.display = stg.length ? "" : "none";
+  $("#stages").innerHTML = stg.map(function(x,i){ var p=x.split("|"); return '<li><span class="dot" aria-hidden="true">'+(i+1)+'</span><b>'+esc(p[0])+'</b>'+(p[1]?'<span>'+esc(p[1])+'</span>':'')+'</li>'; }).join("");
+  // معلومات التسجيل: السطر الأوّل موعد التسجيل، والباقي الوثائق المطلوبة
+  var ri = S("reg_info").split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+  $("#regInfo").style.display = ri.length ? "" : "none";
+  $("#regInfo").innerHTML = ri.length ? '<li class="when">'+esc(ri[0])+'</li>' + (ri.length>1?'<li>'+esc(t("docs"))+'</li>':'') + ri.slice(1).map(function(d){return '<li class="doc">'+svg("check")+'<span>'+esc(d)+'</span></li>'}).join("") : "";
+
   // الأخبار
   var news = DATA.news||[];
   $("#newsList").innerHTML = news.length ? news.map(function(n){
@@ -415,7 +440,9 @@ function render(){
   }).join("") : '<p class="empty">'+esc(t("news_empty"))+'</p>';
 
   // المستويات المقترحة في الاستمارة
-  $("#levels").innerHTML = S("levels").split(/\n+/).map(function(s){return s.trim()}).filter(Boolean).map(function(l){return '<option value="'+esc(l)+'">'}).join("");
+  var lv = $("#levels"), keep = lv.value;
+  lv.innerHTML = '<option value="">'+esc(t("pick_level"))+'</option>' + S("levels").split(/\n+/).map(function(s){return s.trim()}).filter(Boolean).map(function(l){return '<option>'+esc(l)+'</option>'}).join("") + '<option>'+esc(t("other"))+'</option>';
+  if(keep) lv.value = keep;
 
   // الاتّصال
   var st = DATA.settings||{}, items = [];
@@ -425,6 +452,7 @@ function render(){
   if(S("address")) items.push('<div class="ci">'+svg("pin")+'<span><b>'+esc(t("c_addr"))+'</b><span>'+esc(S("address"))+'</span></span></div>');
   if(S("hours")) items.push('<div class="ci">'+svg("clock")+'<span><b>'+esc(t("c_hours"))+'</b><span>'+esc(S("hours"))+'</span></span></div>');
   if(safeUrl(G("map_url"))&&/^https:/i.test(G("map_url"))) items.push('<a class="ci" href="'+esc(G("map_url"))+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(S("map_label")||t("c_map_go"))+'</span></span></a>');
+  if(safeUrl(G("map_second_url"))&&/^https:/i.test(G("map_second_url"))) items.push('<a class="ci" href="'+esc(G("map_second_url"))+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(S("map_second_label")||t("c_map_go"))+'</span></span></a>');
   if(safeUrl(G("facebook"))&&/^https:/i.test(G("facebook"))) items.push('<a class="ci" href="'+esc(G("facebook"))+'" target="_blank" rel="noopener">'+svg("fb")+'<span><b>'+esc(t("c_fb"))+'</b><span>'+esc(main)+'</span></span></a>');
   $("#contactList").innerHTML = items.length ? items.join("") : '<p class="empty">'+esc(t("c_empty"))+'</p>';
 
