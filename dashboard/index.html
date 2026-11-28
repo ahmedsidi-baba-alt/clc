@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة الإدارة · مجمع مدارس الحاج امحمد شالانج</title>
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<script src="../site-config.js"></script>
+<style>
+:root{--ink:#141B4D;--navy:#1B2A7A;--sky:#7EA6DA;--sky-soft:#E9F0FA;--leaf:#4E9A52;--leaf-soft:#E7F2E6;--sun:#E9A23B;--red:#B42318;--red-soft:#FDECEC;
+  --paper:#F5F7FB;--line:#DCE3F0;--muted:#56618A;--fh:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;--fb:"IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--fb);font-size:15px;line-height:1.6;font-variant-numeric:lining-nums}
+h1,h2,h3{font-family:var(--fh);font-weight:600;margin:0;line-height:1.3}
+a{color:var(--navy)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:6px}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--navy);color:#fff;padding:9px 18px;font:600 14px var(--fh);cursor:pointer;text-decoration:none;white-space:nowrap;min-height:40px}
+.btn:hover{background:#142063}
+.btn.soft{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.soft:hover{box-shadow:inset 0 0 0 1px var(--sky)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.danger.armed{background:var(--red);color:#fff}
+.btn.sm{padding:5px 12px;min-height:32px;font-size:13px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.muted{color:var(--muted)}
+.msg{min-height:1.2em;color:var(--red);margin:0;font-size:14px}
+.msg.ok{color:#24572A}
+/* الدخول */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.login .card{width:min(400px,100%);display:grid;gap:14px}
+.login .logo{display:flex;align-items:center;gap:12px}
+.login img{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+label.f{display:grid;gap:5px;font-weight:500;font-size:14px}
+input,textarea,select{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--sky-soft)}
+textarea{min-height:90px;resize:vertical}
+[dir=ltr]{text-align:left}
+/* الهيكل */
+.top{background:var(--navy);color:#fff}
+.top .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;margin-inline-end:auto}
+.top img{width:38px;height:38px;border-radius:50%;background:#fff}
+.top b{font-family:var(--fh);font-weight:600;display:block;font-size:15px}
+.top small{color:#C9D5F0;font-size:12px}
+.top .who{font-size:13px;color:#C9D5F0}
+.top .btn.soft{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs .in{max-width:1180px;margin:0 auto;padding:0 12px;display:flex;gap:2px;overflow-x:auto}
+.tabs button,.tabs a{border:0;background:none;font:600 14px var(--fh);color:var(--muted);padding:14px 14px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;text-decoration:none;display:flex;align-items:center;gap:6px}
+.tabs [aria-current=page]{color:var(--navy);border-bottom-color:var(--navy)}
+.tabs .ext{margin-inline-start:auto}
+.badge{background:var(--sun);color:#fff;border-radius:999px;font-size:12px;padding:0 7px;line-height:20px}
+main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head p{margin:2px 0 0}
+.list{display:grid;gap:10px}
+.item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.item .g{width:46px;height:52px;border-radius:10px 10px 10px 22px;display:grid;place-items:center;color:#fff;font:700 22px var(--fh);background:var(--navy)}
+.g.sky{background:var(--sky)}.g.leaf{background:var(--leaf)}.g.sun{background:var(--sun)}
+.item h3{font-size:16px}
+.item .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--sky-soft);color:var(--navy);margin-inline-start:6px;vertical-align:2px}
+.pill.off{background:#EEF0F4;color:var(--muted)}
+.pill.new{background:#FFF3DF;color:#8A5300}
+.pill.done{background:var(--leaf-soft);color:#24572A}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--muted)}
+/* المحرّر */
+.editor{background:#fff;border:1.5px solid var(--sky);border-radius:16px;padding:18px;display:grid;gap:14px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:110px 1fr 1fr;gap:14px}
+.swatches{display:flex;gap:8px}
+.swatches label{cursor:pointer}
+.swatches input{position:absolute;opacity:0;width:1px;height:1px}
+.swatches span{display:block;width:34px;height:34px;border-radius:10px;box-shadow:0 0 0 2px #fff,0 0 0 3px transparent}
+.swatches input:checked+span{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.swatches input:focus-visible+span{outline:3px solid var(--sun)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500}
+.chk input{width:18px;height:18px}
+.row-end{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--muted);font-weight:400}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;margin:0 0 14px;display:grid;gap:14px;background:#fff}
+legend{font:600 15px var(--fh);padding:0 6px;color:var(--navy)}
+.req{grid-template-columns:1fr auto}
+.req .meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.req .meta b{font-weight:600}
+.req p{margin:6px 0 0;white-space:pre-line;font-size:14px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.filters{display:flex;gap:6px}
+.setup{max-width:720px;margin:40px auto;padding:0 20px}
+.setup ol{padding-inline-start:22px}
+.setup li{margin:8px 0}
+code{background:var(--sky-soft);padding:1px 6px;border-radius:6px;font-size:13px}
+@media (max-width:720px){.grid2,.grid3{grid-template-columns:1fr}.item{grid-template-columns:auto 1fr}.item .acts{grid-column:1/-1;justify-content:flex-start}.req{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const CFG = window.SITE_CONFIG || {};
+const SKEY = "emch-staff-session";            // نفس جلسة لوحة متابعة السنة السادسة
+let SES = null; try{ SES = JSON.parse(localStorage.getItem(SKEY)||"null"); }catch(e){}
+let ME = null, DATA = null, TAB = "apps", EDIT = null, RFILTER = "new";
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IC = { out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' };
+const icon = n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const ERR = { FORBIDDEN:"هذا الحساب ليس مديرًا. لوحة الموقع للمدير فقط.", BAD_URL:"الرابط غير صالح. اكتب مسارًا داخل الموقع مثل grade5/index.html أو رابطًا يبدأ بـ https://", TITLE_REQUIRED:"العنوان بالعربيّة مطلوب." };
+const errText = e=> ERR[e.code] || "تعذّر الاتّصال. حاول مجدّدًا.";
+const base = ()=>CFG.supabaseUrl.replace(/\/+$/,"");
+const fmtDate = s=>{ const d=new Date(s); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`; };
+const fmtTime = s=>{ const d=new Date(s); const p=n=>String(n).padStart(2,"0"); return isNaN(d)?"":`${fmtDate(s)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+/* ---------- الاتّصال ---------- */
+async function authReq(path, body){
+  const r = await fetch(base()+path, {method:"POST", headers:{apikey:CFG.supabaseKey, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error_description||j.msg||"auth"), {code:"AUTH"}); return j;
+}
+function keepSession(j){ SES = {at:j.access_token, rt:j.refresh_token, exp:Date.now()+((j.expires_in||3600)-60)*1000}; localStorage.setItem(SKEY, JSON.stringify(SES)); }
+async function refresh(){ if(!SES) throw new Error("no session"); keepSession(await authReq("/auth/v1/token?grant_type=refresh_token", {refresh_token:SES.rt})); }
+async function rpc(fn, body, retry){
+  if(SES && Date.now()>SES.exp){ try{ await refresh(); }catch(e){ logout(true); throw Object.assign(new Error("expired"),{code:"EXPIRED"}); } }
+  const r = await fetch(base()+"/rest/v1/rpc/"+fn, {method:"POST", headers:{apikey:CFG.supabaseKey, Authorization:"Bearer "+(SES?SES.at:CFG.supabaseKey), "Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  const t = await r.text(); let j=null; try{ j=t?JSON.parse(t):null; }catch(e){}
+  if(r.status===401 && !retry && SES){ try{ await refresh(); return rpc(fn, body, true); }catch(e){ logout(true); throw Object.assign(new Error("expired"),{code:"EXPIRED"}); } }
+  if(!r.ok) throw Object.assign(new Error((j&&j.message)||"HTTP "+r.status), {code:j&&j.message});
+  return j;
+}
+function logout(expired){ SES=null; ME=null; DATA=null; localStorage.removeItem(SKEY); loginView(expired?"انتهت الجلسة. سجّل الدخول من جديد.":""); }
+
+/* ---------- الشاشات ---------- */
+function setupView(){
+  $("#app").innerHTML = `<div class="setup card"><h1>لوحة الإدارة غير مربوطة بعد</h1>
+  <p>تحتاج اللوحة إلى قاعدة بيانات Supabase مجّانيّة (هي نفسها التي تحفظ حسابات التلاميذ).</p>
+  <ol><li>أنشئ مشروعًا في <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>.</li>
+  <li>في SQL Editor شغّل الملفّ <code>setup/supabase-setup.sql</code> ثمّ <code>setup/site-setup.sql</code>.</li>
+  <li>أنشئ حسابك من Authentication ← Users، ثمّ شغّل: <code dir="ltr">select public.make_first_admin('بريدك', 'اسمك');</code></li>
+  <li>ضع Project URL ومفتاح anon public في <code>site-config.js</code> و<code>grade6/config.js</code>.</li></ol>
+  <p><a class="btn soft" href="../">${icon("site")} العودة إلى الموقع</a></p></div>`;
+}
+function loginView(msg){
+  $("#app").innerHTML = `<div class="login"><div class="card"><div class="logo"><img src="../assets/logo.jpg" alt=""><div><h1 style="font-size:19px">لوحة إدارة الموقع</h1><span class="muted">مجمع مدارس الحاج امحمد شالانج</span></div></div>
+  <form id="lf" style="display:grid;gap:12px"><label class="f">البريد الإلكترونيّ<input type="email" id="em" autocomplete="username" dir="ltr" required></label>
+  <label class="f">كلمة المرور<input type="password" id="pw" autocomplete="current-password" dir="ltr" required></label>
+  <p class="msg" id="lm" role="alert">${esc(msg||"")}</p><button class="btn" type="submit" id="lb" style="justify-content:center">دخول</button></form>
+  <a href="../" class="muted" style="font-size:13px">← العودة إلى الموقع</a></div></div>`;
+  $("#lf").onsubmit = async e=>{
+    e.preventDefault(); const b=$("#lb"), m=$("#lm"); b.disabled=true; m.textContent="";
+    try{ keepSession(await authReq("/auth/v1/token?grant_type=password", {email:$("#em").value.trim(), password:$("#pw").value})); await start(); }
+    catch(err){ m.textContent = err.code==="NOT_ADMIN" ? ERR.FORBIDDEN : "البريد أو كلمة المرور غير صحيحة."; b.disabled=false; }
+  };
+}
+async function start(){
+  try{ ME = await rpc("staff_me"); }catch(e){ ME=null; }
+  if(!ME){ SES=null; localStorage.removeItem(SKEY); return loginView("هذا الحساب غير مسجَّل في طاقم المدرسة."); }
+  if(ME.role!=="admin"){
+    $("#app").innerHTML = `<div class="login"><div class="card"><h1 style="font-size:19px">لوحة الموقع للمدير فقط</h1>
+      <p class="muted">حسابك (${esc(ME.email)}) حساب معلّم. يمكنك متابعة تلاميذك من لوحة السنة السادسة.</p>
+      <a class="btn" href="../grade6/admin.html" style="justify-content:center">متابعة التلاميذ</a><button class="btn soft" id="out2" style="justify-content:center">خروج</button></div></div>`;
+    $("#out2").onclick=()=>logout(false); return;
+  }
+  await reload();
+}
+async function reload(){
+  try{ DATA = await rpc("site_admin_data"); }catch(e){ if(e.code==="EXPIRED") return; return shell(`<p class="msg">${errText(e)}</p>`); }
+  render();
+}
+function shell(body){
+  const nNew = DATA ? DATA.requests.filter(r=>r.status==="new").length : 0;
+  const tab = (id, label, extra="")=>`<button data-tab="${id}" ${TAB===id?'aria-current="page"':""}>${label}${extra}</button>`;
+  $("#app").innerHTML = `<header class="top"><div class="in"><a class="brand" href="../"><img src="../assets/logo.jpg" alt=""><span><b>لوحة إدارة الموقع</b><small>مجمع مدارس الحاج امحمد شالانج</small></span></a>
+    <span class="who">${esc(ME&&(ME.name||ME.email)||"")}</span><a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} عرض الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
+  <nav class="tabs" aria-label="أقسام اللوحة"><div class="in">${tab("apps","المنصّات التعليميّة")}${tab("news","الأخبار")}${tab("requests","طلبات التسجيل", nNew?` <span class="badge">${nNew}</span>`:"")}${tab("settings","معلومات المدرسة")}
+    <a class="ext" href="../grade6/admin.html">${icon("ext")} متابعة تلاميذ السادسة</a></div></nav><main>${body}</main>`;
+  $("#out").onclick = ()=>logout(false);
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; EDIT=null; render(); });
+}
+function render(){
+  if(TAB==="apps") return appsView();
+  if(TAB==="news") return newsView();
+  if(TAB==="requests") return requestsView();
+  return settingsView();
+}
+function armDelete(btn, fn){ // زرّ حذف بخطوتين بدل نافذة التأكيد
+  btn.onclick = async ()=>{
+    if(!btn.classList.contains("armed")){ btn.classList.add("armed"); btn.textContent="تأكيد الحذف"; setTimeout(()=>{ if(btn.isConnected){ btn.classList.remove("armed"); btn.textContent="حذف"; } }, 4000); return; }
+    btn.disabled = true; try{ await fn(); }catch(e){ btn.disabled=false; alertMsg(errText(e)); }
+  };
+}
+function alertMsg(t, ok){ const m=$("#pm"); if(m){ m.textContent=t; m.className="msg"+(ok?" ok":""); } }
+
+/* ---------- المنصّات ---------- */
+const COLORS = [["navy","#1B2A7A"],["sky","#7EA6DA"],["leaf","#4E9A52"],["sun","#E9A23B"]];
+function appsView(){
+  const a = DATA.apps;
+  let h = `<div class="head"><div><h1>المنصّات التعليميّة</h1><p class="muted">بطاقات المستويات التي تظهر في قسم «المنصّات التعليميّة» في الموقع. أضف منصّة لكلّ مستوى جديد.</p></div>
+    ${EDIT?"":`<button class="btn" id="add">${icon("plus")} إضافة منصّة</button>`}</div><p class="msg" id="pm" role="status"></p>`;
+  if(EDIT) h += appEditor(EDIT==="new"?{grade:"",title_ar:"",title_fr:"",desc_ar:"",desc_fr:"",url:"",color:"navy",sort:(a.length+1)*10,published:true}:a.find(x=>x.id===EDIT));
+  h += a.length ? `<div class="list">${a.map(x=>`<div class="item"><span class="g ${esc(x.color)}">${esc(String(x.grade||"").slice(0,3))}</span>
+      <div><h3>${esc(x.title_ar)}${x.published?"":'<span class="pill off">مخفيّة</span>'}</h3><div class="sub">${esc(x.title_fr)}</div><div class="sub ltr">${esc(x.url)}</div></div>
+      <div class="acts"><a class="btn soft sm" href="${esc(/^https:/i.test(x.url)?x.url:"../"+x.url)}" target="_blank" rel="noopener">فتح</a>
+      <button class="btn soft sm" data-edit="${x.id}">تعديل</button><button class="btn danger sm" data-del="${x.id}">حذف</button></div></div>`).join("")}</div>`
+    : `<p class="empty">لا توجد منصّات بعد.</p>`;
+  shell(h);
+  const add=$("#add"); if(add) add.onclick=()=>{EDIT="new"; render();};
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{EDIT=b.dataset.edit; render(); window.scrollTo(0,0);});
+  document.querySelectorAll("[data-del]").forEach(b=>armDelete(b, async()=>{ await rpc("site_delete_app",{p_id:b.dataset.del}); await reload(); }));
+  bindEditor("app");
+}
+function appEditor(x){
+  return `<form class="editor" id="ed"><h2 style="font-size:17px">${x.id?"تعديل منصّة":"منصّة جديدة"}</h2>
+  <div class="grid3"><label class="f">المستوى<input name="grade" value="${esc(x.grade)}" maxlength="3" placeholder="5"><span class="hint">رقم أو حرف قصير يظهر كبيرًا</span></label>
+    <label class="f">العنوان بالعربيّة<input name="title_ar" value="${esc(x.title_ar)}" required></label>
+    <label class="f">العنوان بالفرنسيّة<input name="title_fr" value="${esc(x.title_fr)}" dir="ltr"></label></div>
+  <div class="grid2"><label class="f">وصف قصير بالعربيّة<textarea name="desc_ar">${esc(x.desc_ar)}</textarea></label>
+    <label class="f">وصف قصير بالفرنسيّة<textarea name="desc_fr" dir="ltr">${esc(x.desc_fr)}</textarea></label></div>
+  <label class="f">رابط المنصّة<input name="url" value="${esc(x.url)}" dir="ltr" required placeholder="grade5/index.html"><span class="hint">إن رُفعت المنصّة داخل الموقع في مجلّد مثل <code>grade5</code> فاكتب <code dir="ltr">grade5/index.html</code>. ويمكن أيضًا وضع رابط كامل يبدأ بـ https://</span></label>
+  <div class="grid2"><div class="f" style="display:grid;gap:5px"><span style="font-weight:500;font-size:14px">اللون</span><div class="swatches">${COLORS.map(([k,c])=>`<label><input type="radio" name="color" value="${k}" ${x.color===k?"checked":""}><span style="background:${c}" title="${k}"></span></label>`).join("")}</div></div>
+    <label class="f">الترتيب<input name="sort" type="number" value="${esc(x.sort)}" dir="ltr"><span class="hint">الأصغر يظهر أوّلًا</span></label></div>
+  <label class="chk"><input type="checkbox" name="published" ${x.published?"checked":""}> ظاهرة للزوّار</label>
+  <div class="row-end"><p class="msg" id="em2" role="alert"></p><button type="button" class="btn soft" id="cancel">إلغاء</button><button class="btn" type="submit">حفظ</button></div>
+  <input type="hidden" name="id" value="${esc(x.id||"")}"></form>`;
+}
+
+/* ---------- الأخبار ---------- */
+function newsView(){
+  const n = DATA.news;
+  let h = `<div class="head"><div><h1>الأخبار والإعلانات</h1><p class="muted">تظهر آخر 12 خبرًا منشورًا في الموقع، الأحدث أوّلًا.</p></div>${EDIT?"":`<button class="btn" id="add">${icon("plus")} خبر جديد</button>`}</div><p class="msg" id="pm" role="status"></p>`;
+  if(EDIT) h += newsEditor(EDIT==="new"?{title_ar:"",title_fr:"",body_ar:"",body_fr:"",link:"",published:true,published_at:new Date().toISOString()}:n.find(x=>x.id===EDIT));
+  h += n.length ? `<div class="list">${n.map(x=>`<div class="item" style="grid-template-columns:1fr auto"><div><h3>${esc(x.title_ar)}${x.published?"":'<span class="pill off">مسودّة</span>'}</h3>
+      <div class="sub">${esc(fmtDate(x.published_at))}${x.title_fr?" · "+esc(x.title_fr):""}</div></div>
+      <div class="acts"><button class="btn soft sm" data-edit="${x.id}">تعديل</button><button class="btn danger sm" data-del="${x.id}">حذف</button></div></div>`).join("")}</div>`
+    : `<p class="empty">لم يُنشر أيّ خبر بعد.</p>`;
+  shell(h);
+  const add=$("#add"); if(add) add.onclick=()=>{EDIT="new"; render();};
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{EDIT=b.dataset.edit; render(); window.scrollTo(0,0);});
+  document.querySelectorAll("[data-del]").forEach(b=>armDelete(b, async()=>{ await rpc("site_delete_news",{p_id:b.dataset.del}); await reload(); }));
+  bindEditor("news");
+}
+function newsEditor(x){
+  const d = String(x.published_at||"").slice(0,10);
+  return `<form class="editor" id="ed"><h2 style="font-size:17px">${x.id?"تعديل خبر":"خبر جديد"}</h2>
+  <div class="grid2"><label class="f">العنوان بالعربيّة<input name="title_ar" value="${esc(x.title_ar)}" required></label><label class="f">العنوان بالفرنسيّة<input name="title_fr" value="${esc(x.title_fr)}" dir="ltr"></label></div>
+  <div class="grid2"><label class="f">النصّ بالعربيّة<textarea name="body_ar" style="min-height:140px">${esc(x.body_ar)}</textarea></label><label class="f">النصّ بالفرنسيّة<textarea name="body_fr" dir="ltr" style="min-height:140px">${esc(x.body_fr)}</textarea></label></div>
+  <div class="grid2"><label class="f">رابط إضافيّ (اختياري)<input name="link" value="${esc(x.link)}" dir="ltr" placeholder="https://"></label><label class="f">التاريخ<input name="date" type="date" value="${esc(d)}" dir="ltr"></label></div>
+  <label class="chk"><input type="checkbox" name="published" ${x.published?"checked":""}> منشور في الموقع</label>
+  <div class="row-end"><p class="msg" id="em2" role="alert"></p><button type="button" class="btn soft" id="cancel">إلغاء</button><button class="btn" type="submit">حفظ</button></div>
+  <input type="hidden" name="id" value="${esc(x.id||"")}"></form>`;
+}
+function bindEditor(kind){
+  const f=$("#ed"); if(!f) return;
+  $("#cancel").onclick=()=>{EDIT=null; render();};
+  f.onsubmit = async e=>{
+    e.preventDefault(); const v=n=>(f.elements[n]?f.elements[n].value:"").trim(), b=f.querySelector("[type=submit]"); b.disabled=true;
+    try{
+      if(kind==="app") await rpc("site_save_app",{p_id:v("id")||null,p_grade:v("grade"),p_title_ar:v("title_ar"),p_title_fr:v("title_fr"),p_desc_ar:v("desc_ar"),p_desc_fr:v("desc_fr"),
+        p_url:v("url"),p_color:(f.querySelector("[name=color]:checked")||{}).value||"navy",p_sort:parseInt(v("sort"),10)||100,p_published:f.elements.published.checked});
+      else await rpc("site_save_news",{p_id:v("id")||null,p_title_ar:v("title_ar"),p_title_fr:v("title_fr"),p_body_ar:v("body_ar"),p_body_fr:v("body_fr"),p_link:v("link"),
+        p_published:f.elements.published.checked,p_date:v("date")||null});
+      EDIT=null; await reload(); alertMsg("تمّ الحفظ. يظهر التغيير في الموقع عند إعادة تحميله.", true);
+    }catch(err){ $("#em2").textContent=errText(err); b.disabled=false; }
+  };
+}
+
+/* ---------- الطلبات ---------- */
+function requestsView(){
+  const all = DATA.requests, list = RFILTER==="new" ? all.filter(r=>r.status==="new") : all;
+  const fb = (k,l)=>`<button class="btn ${RFILTER===k?"":"soft"} sm" data-f="${k}">${l}</button>`;
+  let h = `<div class="head"><div><h1>طلبات التسجيل والاستفسارات</h1><p class="muted">ما يرسله الأولياء من استمارة الموقع. اتّصل بهم ثمّ علِّم الطلب «تمّت المتابعة».</p></div>
+    <div class="filters">${fb("new","الجديدة")}${fb("all","الكلّ")}<button class="btn soft sm" id="csv">${icon("dl")} تنزيل Excel (CSV)</button></div></div><p class="msg" id="pm" role="status"></p>`;
+  h += list.length ? `<div class="list">${list.map(r=>{ const ph=String(r.phone||""); return `<div class="item req"><div>
+      <h3>${esc(r.parent_name)} <span class="pill">${r.kind==="register"?"تسجيل":"استفسار"}</span><span class="pill ${r.status}">${r.status==="new"?"جديد":"تمّت المتابعة"}</span></h3>
+      <div class="meta"><span><b>الهاتف:</b> <a class="ltr" href="tel:${esc(ph)}">${esc(ph)}</a> · <a href="https://wa.me/${esc(ph.replace(/[^0-9]/g,""))}" target="_blank" rel="noopener">واتساب</a></span>
+      ${r.child_name?`<span><b>التلميذ:</b> ${esc(r.child_name)}</span>`:""}${r.level?`<span><b>المستوى:</b> ${esc(r.level)}</span>`:""}<span class="muted">${esc(fmtTime(r.created_at))}${r.lang==="fr"?" · بالفرنسيّة":""}</span></div>
+      ${r.message?`<p>${esc(r.message)}</p>`:""}</div>
+      <div class="acts">${r.status==="new"?`<button class="btn sm" data-st="${r.id}" data-v="done">تمّت المتابعة</button>`:`<button class="btn soft sm" data-st="${r.id}" data-v="new">إعادة إلى الجديدة</button>`}<button class="btn danger sm" data-del="${r.id}">حذف</button></div></div>`; }).join("")}</div>`
+    : `<p class="empty">${RFILTER==="new"?"لا توجد طلبات جديدة.":"لم يصل أيّ طلب بعد."}</p>`;
+  shell(h);
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{RFILTER=b.dataset.f; render();});
+  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await rpc("site_set_request",{p_id:b.dataset.st,p_status:b.dataset.v}); await reload(); }catch(e){ b.disabled=false; alertMsg(errText(e)); } });
+  document.querySelectorAll("[data-del]").forEach(b=>armDelete(b, async()=>{ await rpc("site_set_request",{p_id:b.dataset.del,p_status:"delete"}); await reload(); }));
+  $("#csv").onclick=()=>{
+    const cols=[["created_at","التاريخ"],["kind","النوع"],["parent_name","وليّ الأمر"],["phone","الهاتف"],["child_name","التلميذ"],["level","المستوى"],["message","الرسالة"],["status","الحالة"]];
+    const cell=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
+    const rows=[cols.map(c=>cell(c[1])).join(",")].concat(all.map(r=>cols.map(([k])=>cell(k==="created_at"?fmtTime(r[k]):k==="kind"?(r[k]==="register"?"تسجيل":"استفسار"):k==="status"?(r[k]==="new"?"جديد":"تمّت المتابعة"):(k==="phone"?"'"+r[k]:r[k]))).join(",")));
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"})); a.download="طلبات-التسجيل.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+}
+
+/* ---------- معلومات المدرسة ---------- */
+const FIELDS = [
+  ["الهويّة", [["school_name_ar","اسم المدرسة بالعربيّة"],["school_name_fr","اسم المدرسة بالفرنسيّة","ltr"],["hero_mark_ar","الكلمة التي تُبرَز بعلامة الصحّ (عربيّ)","",true],["hero_mark_fr","الكلمة التي تُبرَز بعلامة الصحّ (فرنسيّ)","ltr",true],["tagline_ar","الجملة التعريفيّة تحت الاسم (عربيّ)","",false,"ta"],["tagline_fr","الجملة التعريفيّة (فرنسيّ)","ltr",false,"ta"]]],
+  ["عن المدرسة", [["about_ar","نبذة عن المدرسة (عربيّ) — كلّ سطر فقرة","",false,"ta"],["about_fr","نبذة (فرنسيّ)","ltr",false,"ta"],["points_ar","نقاط مميّزة (عربيّ) — نقطة في كلّ سطر","",false,"ta"],["points_fr","نقاط مميّزة (فرنسيّ)","ltr",false,"ta"],["levels_ar","المستويات المقترحة في استمارة التسجيل (عربيّ) — مستوى في كلّ سطر","",false,"ta"],["levels_fr","المستويات (فرنسيّ)","ltr",false,"ta"]]],
+  ["الاتّصال", [["phone","رقم الهاتف","ltr"],["whatsapp","رقم واتساب (بالرمز الدوليّ، مثل +222…)","ltr"],["email","البريد الإلكترونيّ","ltr"],["facebook","رابط صفحة فيسبوك","ltr"],["address_ar","العنوان (عربيّ)"],["address_fr","العنوان (فرنسيّ)","ltr"],["hours_ar","أوقات الاستقبال (عربيّ)"],["hours_fr","أوقات الاستقبال (فرنسيّ)","ltr"],["map_url","رابط الموقع على خرائط Google","ltr"]]]
+];
+function settingsView(){
+  const s = DATA.settings||{};
+  let h = `<div class="head"><div><h1>معلومات المدرسة</h1><p class="muted">ما تتركه فارغًا يُعرض بنصّه الافتراضيّ أو يُخفى (مثل الهاتف والعنوان).</p></div></div>
+  <form id="sf">${FIELDS.map(([g,fs])=>`<fieldset><legend>${g}</legend><div class="grid2">${fs.map(([k,l,d,short,ta])=>`<label class="f">${l}${ta?`<textarea name="${k}" ${d?'dir="ltr"':""}>${esc(s[k]||"")}</textarea>`:`<input name="${k}" value="${esc(s[k]||"")}" ${d?'dir="ltr"':""} ${short?'maxlength="40"':""}>`}</label>`).join("")}</div></fieldset>`).join("")}
+  <div class="row-end"><p class="msg" id="pm" role="status"></p><button class="btn" type="submit">حفظ المعلومات</button></div></form>`;
+  shell(h);
+  $("#sf").onsubmit = async e=>{
+    e.preventDefault(); const b=e.target.querySelector("[type=submit]"); b.disabled=true; const p={};
+    FIELDS.forEach(([,fs])=>fs.forEach(([k])=>p[k]=(e.target.elements[k].value||"").trim()));
+    try{ await rpc("site_save_settings",{p}); DATA.settings=p; alertMsg("تمّ الحفظ. يظهر التغيير في الموقع عند إعادة تحميله.", true); }
+    catch(err){ alertMsg(err.code==="BAD_URL"?"رابط الخريطة يجب أن يبدأ بـ https://":errText(err)); }
+    b.disabled=false;
+  };
+}
+
+/* ---------- البدء ---------- */
+if(!CFG.supabaseUrl || !CFG.supabaseKey) setupView();
+else if(SES) start(); else loginView("");
+</script>
+</body>
+</html>
