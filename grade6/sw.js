@@ -1,14 +1,9 @@
-/* عامل الخدمة: يجعل التطبيق يعمل دون اتّصال، ويضيف زرّ العودة إلى التطبيق داخل الدروس */
-const VERSION = "emch-v3";
-const CORE = ["./", "./index.html", "./config.js", "./prep-data.js", "./school-logo.jpg", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-180.png"];
-const NETWORK_FIRST = /\/(index\.html|config\.js|prep-data\.js|admin\.html|manifest\.webmanifest)?$/;
-
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
-});
+/* عامل الخدمة (الإصدار 4): لا يحفظ شيئًا على الجهاز؛ التطبيق يحتاج إلى الإنترنت.
+   يحذف ما حُفظ سابقًا، ويُبقي فقط زرّ العودة إلى التطبيق داخل الدروس لمن ثبّته من قبل. */
+const VERSION = "emch-v4-online";
+self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k.startsWith("emch-")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("emch-")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 const scopeURL = () => new URL(self.registration.scope);
@@ -34,41 +29,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // الخطوط من Google: من الذاكرة أوّلًا
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.open(VERSION).then(async c => (await c.match(req)) || fetch(req).then(r => { c.put(req, r.clone()); return r; })));
-    return;
-  }
-  if (url.origin !== location.origin) return;
-  // ملفّات التطبيق الأساسيّة: الشبكة أوّلًا (لتصل التحديثات)، ثمّ الذاكرة دون اتّصال
-  if (NETWORK_FIRST.test(url.pathname)) {
-    e.respondWith(fetch(req).then(r => { if (r.ok) caches.open(VERSION).then(c => c.put(req, r.clone())); return r; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));
-    return;
-  }
-  // الدروس والصور: من الذاكرة أوّلًا، مع تحديث في الخلفيّة
-  e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
-    const res = hit || await net || new Response("دون اتّصال: لم يُنزَّل هذا الملفّ بعد.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
-    return isLesson(url) ? withBackButton(res.clone ? res.clone() : res) : res;
-  }));
-});
-
-// تنزيل كلّ الدروس والصور للعمل دون اتّصال
-self.addEventListener("message", e => {
-  if (!e.data || e.data.type !== "cache-all") return;
-  const urls = e.data.urls || [];
-  const port = e.ports[0];
-  e.waitUntil((async () => {
-    const c = await caches.open(VERSION); let done = 0, failed = 0;
-    for (let i = 0; i < urls.length; i += 6) {
-      await Promise.all(urls.slice(i, i + 6).map(async u => {
-        try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); else failed++; } } catch (err) { failed++; }
-        done++;
-      }));
-      port && port.postMessage({ done, total: urls.length, failed });
-    }
-    port && port.postMessage({ done, total: urls.length, failed, finished: true });
-  })());
+  if (url.origin !== location.origin || !isLesson(url)) return;   // كلّ شيء آخر من الشبكة مباشرة
+  e.respondWith(fetch(req).then(withBackButton).catch(() =>
+    new Response("<!doctype html><meta charset=utf-8><body dir=rtl style='font:18px system-ui;padding:24px'>أحتاج إلى الاتّصال بالإنترنت لفتح الدرس.", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } })));
 });

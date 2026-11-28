@@ -10,7 +10,6 @@
 <title>مساري إلى الإعداديّة · مجمع مدارس الحاج امحمد شالانج</title>
 <meta name="description" content="برنامج أسبوعيّ للاستعداد لمسابقة دخول السنة الأولى إعداديّة: دروس، واختبار لكلّ وحدة، ونجوم وأوسمة.">
 <link rel="icon" href="school-logo.jpg">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -368,6 +367,7 @@ const D = window.PREP || {courses:[]};
 const SKEY = "prep6-state";
 let ST = {tests:{}, unlock:false, theme:"", sound:true, days:[], seen:[]};
 try{ const v = JSON.parse(localStorage.getItem(SKEY)||"null"); if(v && typeof v==="object") ST = Object.assign(ST, v); }catch(e){}
+ST.unlock = false;   // فتح كلّ الأسابيع غير متاح: تُفتح الأسابيع حسب التقويم فقط
 const save = ()=>{ try{ localStorage.setItem(SKEY, JSON.stringify(ST)); }catch(e){} };
 if(ST.theme) document.documentElement.setAttribute("data-theme", ST.theme);
 
@@ -490,8 +490,8 @@ function pickQuestions(t){
   if(res.length<t.size) res.push(...fromL(t.oldL).slice(0,t.size-res.length));
   return shuffle(res);
 }
-const unlocked = w=> ST.unlock || NOW<0 ? (ST.unlock || false) : w.i<=NOW;
-const weekOpen = w=> ST.unlock || (NOW>=0 && w.i<=NOW);
+const unlocked = w=> NOW>=0 && w.i<=NOW;
+const weekOpen = w=> NOW>=0 && w.i<=NOW;
 
 /* ================= مقاييس التقدّم ================= */
 function courseStats(c, uptoWeek){
@@ -727,7 +727,6 @@ function home(){
   let h=stage({body:`<div class="hero"><div><h1>${greet()}</h1><p class="lead">${lead}</p></div><div class="avatar">${mascot()}</div></div>`});
   let s="";
   const sem = w ? w.sem : (NOW<0?1:3);
-  s+=installCard();
   s+=`<section class="sec"><div class="sec-h"><h2>${CAL.sems[sem-1].name}</h2><a href="#/weeks">كلّ الأسابيع</a></div>${weekStrip(sem, w?w.i:-1)}</section>`;
   if(w){ const ts=testsForWeek(w); let tl=0,dl=0; D.courses.forEach(c=>{const ls=c.lessons.filter(l=>l.w===w.i); tl+=ls.length; dl+=ls.filter(isDone).length;}); const dt=ts.filter(t=>score(t.id)!=null).length;
     s+=`<section class="sec"><div class="feat"><div class="feat-top"><div class="feat-art">${ART.cap.replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div><div><span class="muted small">أسبوعي الآن</span><h3>${w.label||`الأسبوع ${w.inSem}`}</h3><span class="muted small">من ${fmt(w.from)} إلى ${fmt(w.to)}</span></div></div>
@@ -798,12 +797,10 @@ function badges(){
 }
 function settings(){
   const sw=(on,fn,label)=>`<button class="sw ${on?"on":""}" role="switch" aria-checked="${on}" aria-label="${label}" onclick="${fn}"></button>`;
-  const s=`<section class="sec"><div class="set"><div class="t"><b>فتح كلّ الأسابيع</b><span class="small muted">تُفتح كلّ الاختبارات مهما كان التاريخ، لمن يبدأ متأخّرًا أو يراجع في العطلة.</span></div>${sw(ST.unlock,"ST.unlock=!ST.unlock;save();render()","فتح كلّ الأسابيع")}</div>
-  <div class="set"><div class="t"><b>الأصوات</b><span class="small muted">أصوات قصيرة عند الإجابة وعند الفوز.</span></div>${sw(ST.sound,"ST.sound=!ST.sound;save();sfx.tap();render()","الأصوات")}</div>
+  const s=`<section class="sec"><div class="set"><div class="t"><b>الأصوات</b><span class="small muted">أصوات قصيرة عند الإجابة وعند الفوز.</span></div>${sw(ST.sound,"ST.sound=!ST.sound;save();sfx.tap();render()","الأصوات")}</div>
   <div class="set"><div class="t"><b>المظهر</b><span class="small muted">${ST.theme==="dark"?"داكن":ST.theme==="light"?"فاتح":"حسب الجهاز"}</span></div><button class="pillbtn ghost sm" onclick="cycleTheme()">تغيير</button></div>
   <div class="set"><div class="t"><b>شاشات الترحيب</b><span class="small muted">أعرضها مرّة أخرى.</span></div><button class="pillbtn ghost sm" onclick="ST.onb=0;save();render()">عرض</button></div></section>
   ${accountSection()}
-  ${installSection()}
   <section class="sec"><div class="sec-h"><h2>تقرير للطباعة</h2></div><p class="small muted" style="margin:0 0 8px">صفحة واحدة بنتائجي في كلّ مادّة، أريها لأسرتي أو لمعلّمي.</p><a class="pillbtn ghost sm" href="#/report">عرض التقرير</a></section>
   ${ACCOUNTS?"":`<section class="sec"><div class="sec-h"><h2>البدء من جديد</h2></div><button class="pillbtn sm" style="background:var(--bad)" onclick="resetAll()">حذف نتائج الاختبارات</button><p class="small muted">لا يحذف تقدّم الدروس نفسها.</p></section>`}`;
   return stage({cls:"night",title:"الإعدادات",lead:"أضبط التطبيق كما يناسبني."})+sheet(s);
@@ -1032,36 +1029,10 @@ function accountSection(){
 
 
 /* ================= التثبيت على الهاتف (تطبيق ويب) ================= */
-let INSTALL_EVT=null;
+// التطبيق يعمل مع الإنترنت فقط: لا تثبيت ولا تنزيل للعمل دون اتّصال
 const isStandalone = ()=> (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
-const isIOS = ()=> /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); INSTALL_EVT=e; if(location.hash.replace(/^#\/?/,"").split("/")[0] in {"":1,"settings":1}) softRender(); });
-window.addEventListener("appinstalled", ()=>{ INSTALL_EVT=null; softRender(); });
-async function doInstall(){ if(!INSTALL_EVT) return; INSTALL_EVT.prompt(); try{ await INSTALL_EVT.userChoice; }catch(e){} INSTALL_EVT=null; softRender(); }
-function installCard(){ // بطاقة صغيرة في الصفحة الرئيسيّة
-  if(isStandalone() || ST.noInstallCard) return "";
-  if(!INSTALL_EVT && !isIOS()) return "";
-  return `<section class="sec"><div class="install"><img src="icons/icon-192.png" alt=""><div class="t"><b>أثبّت التطبيق على هاتفي</b><div class="small muted">${INSTALL_EVT?"أفتحه بلمسة واحدة، ويعمل دون إنترنت.":"من زرّ المشاركة ⎋ ثمّ «إضافة إلى الشاشة الرئيسيّة»."}</div></div>${INSTALL_EVT?`<button class="pillbtn sm" onclick="doInstall()">تثبيت</button>`:""}<button class="back" style="background:transparent;width:32px;height:32px;border:0;cursor:pointer" aria-label="إخفاء" onclick="ST.noInstallCard=1;save();softRender()">${icon("x")}</button></div></section>`;
-}
-function installSection(){
-  let h=`<section class="sec"><div class="sec-h"><h2>التطبيق على هاتفي</h2></div>`;
-  if(isStandalone()) h+=`<p class="note">✓ التطبيق مثبّت على هذا الجهاز.</p>`;
-  else if(INSTALL_EVT) h+=`<div class="install"><img src="icons/icon-192.png" alt=""><div class="t"><b>تثبيت التطبيق</b><div class="small muted">يظهر على الشاشة الرئيسيّة مثل أيّ تطبيق.</div></div><button class="pillbtn sm" onclick="doInstall()">تثبيت</button></div>`;
-  else if(isIOS()) h+=`<div class="install" style="align-items:flex-start"><img src="icons/icon-192.png" alt=""><div class="t"><b>التثبيت على آيفون أو آيباد</b><ol class="ios-steps"><li>أفتح هذه الصفحة في Safari.</li><li>ألمس زرّ المشاركة ⎋ أسفل الشاشة.</li><li>أختار «إضافة إلى الشاشة الرئيسيّة».</li></ol></div></div>`;
-  else h+=`<p class="note">أفتح هذه الصفحة في Chrome على الهاتف، ثمّ أختار «تثبيت التطبيق» من القائمة ⋮.</p>`;
-  h+=`<div class="set" style="margin-top:6px"><div class="t"><b>العمل دون إنترنت</b><span class="small muted" id="dl-msg">أنزّل كلّ الدروس والصور مرّة واحدة (نحو 60 ميغابايت)، ثمّ تعمل دون اتّصال.</span></div><button class="pillbtn ghost sm" id="dl-b" onclick="downloadAll()">تنزيل</button></div></section>`;
-  return h;
-}
-function downloadAll(){
-  const b=$("#dl-b"), m=$("#dl-msg");
-  if(!("serviceWorker" in navigator) || !navigator.serviceWorker.controller){ m.textContent="أعيد فتح الصفحة مرّة ثمّ أحاول (يلزم تحميلها مرّة أولى)."; return; }
-  if(!navigator.onLine){ m.textContent="أحتاج إلى الإنترنت للتنزيل."; return; }
-  const urls=[...new Set([...allLessons().map(l=>encodeURI(l.u)), ...allLessons().flatMap(l=>l.q.filter(q=>q[4]).map(q=>"figs/"+q[4]+".webp"))])];
-  const ch=new MessageChannel(); b.disabled=true;
-  ch.port1.onmessage=e=>{ const d=e.data; m.textContent = d.finished ? (d.failed?`اكتمل مع ${d.failed} ملفّ لم يُنزَّل؛ أعيد المحاولة لاحقًا.`:"✓ كلّ الدروس محفوظة على هذا الجهاز.") : `جارٍ التنزيل… ${Math.round(100*d.done/d.total)}%`; if(d.finished){ b.disabled=false; b.textContent="تحديث"; } };
-  navigator.serviceWorker.controller.postMessage({type:"cache-all", urls}, [ch.port2]);
-}
-if("serviceWorker" in navigator && location.protocol!=="file:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator && location.protocol!=="file:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js?v=4").catch(()=>{}));
+window.addEventListener("beforeinstallprompt", e=>e.preventDefault());
 
 /* ================= التشغيل ================= */
 const refreshLP=()=>D.courses.forEach(c=>c.lessons.forEach(l=>LP.set(l,lessonProgress(l))));
