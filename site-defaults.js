@@ -1,0 +1,26 @@
+/* المحتوى الافتراضيّ للموقع. ما تحفظه الإدارة في «معلومات المدرسة» يحلّ محلّه. */
+window.SITE_DEFAULTS = {
+  school_name_ar: "مجمع مدارس الحاج امحمد شالانج",
+  school_name_fr: "Groupe Scolaire Hadj M'hamed Challenge",
+  hero_mark_ar: "شالانج",
+  hero_mark_fr: "Challenge",
+  tagline_ar: "انضباط، عمل، نجاح: جيلٌ نصنعه للوطن.",
+  tagline_fr: "Discipline, travail, réussite : une génération que l'on prépare pour la patrie.",
+  about_ar: "أسّس الإطار والمربّي شمس الدين الحاج محمد مجمع مدارس الحاج امحمد شالانج سنة 2009، ليكون مدرسة تضع التلميذ في قلب اهتمامها وتعمل مع الأسر يدًا بيد.\nيضمّ المجمع اليوم فرعين في نواكشوط: فرع لكصر في نواكشوط الغربيّة، وفرع تيارت في نواكشوط الشماليّة. ونجمع بين التدريس داخل الفصل ومنصّات تعليميّة رقميّة يراجع بها التلميذ دروسه ويختبر نفسه في البيت.",
+  about_fr: "Le Groupe Scolaire Hadj M'hamed Challenge a été fondé en 2009 par le cadre et éducateur Chamseddine El Hadj Mohamed, avec une ambition : placer l'élève au cœur de l'école et travailler main dans la main avec les familles.\nIl compte aujourd'hui deux établissements à Nouakchott : Ksar, à Nouakchott-Ouest, et Teyarett, à Nouakchott-Nord. Nous associons l'enseignement en classe à des plateformes numériques où l'élève révise et s'évalue à la maison.",
+  points_ar: "الانضباط: بيئة منظّمة يتعلّم فيها التلميذ احترام الوقت والقواعد\nالعمل: متابعة فرديّة لتقدّم كلّ تلميذ ومنصّات رقميّة لكلّ مستوى\nالنجاح: إعداد متين للامتحانات الوطنيّة وتواصل منتظم مع الأسر",
+  points_fr: "Discipline : un cadre organisé où l'élève apprend le respect du temps et des règles\nTravail : un suivi individuel de chaque élève et des plateformes numériques pour chaque niveau\nRéussite : une préparation solide aux examens nationaux et un dialogue régulier avec les familles",
+  levels_ar: "",
+  levels_fr: "",
+  phone: "+222 36 31 87 52",
+  whatsapp: "+222 36 31 87 52",
+  email: "",
+  facebook: "https://www.facebook.com/GroupeScolaireChallenge",
+  address_ar: "فرع لكصر: مقاطعة لكصر، نواكشوط الغربيّة\nفرع تيارت: مقاطعة تيارت، نواكشوط الشماليّة",
+  address_fr: "Ksar : moughataa de Ksar, Nouakchott-Ouest\nTeyarett : moughataa de Teyarett, Nouakchott-Nord",
+  hours_ar: "من الاثنين إلى الخميس: 8:00 – 14:00\nالجمعة: 8:00 – 12:00",
+  hours_fr: "Du lundi au jeudi : 8 h – 14 h\nVendredi : 8 h – 12 h",
+  map_label_ar: "فرع تيارت",
+  map_label_fr: "Établissement de Teyarett",
+  map_url: "https://www.google.com/maps/place/Challenge+teyarett/@18.1304021,-15.9545105,17z/data=!4m6!3m5!1s0xe965326cc949f6d:0xf9ea6d57b093b524!8m2!3d18.1304021!4d-15.9545105"
+};

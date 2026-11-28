@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="site-config.js"></script>
+<script src="site-defaults.js"></script>
 <style>
 :root{
   --ink:#141B4D;          /* نصّ */
@@ -67,7 +68,7 @@ p{margin:0}
 
 /* ---------- البطل ---------- */
 .hero{padding:64px 0 56px;position:relative;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
 .hero h1{font-size:clamp(34px,5.6vw,62px);font-weight:700;color:var(--navy);line-height:1.15}
 .hero h1 .mark{position:relative;display:inline-block;white-space:nowrap}
 .hero h1 .mark svg{position:absolute;inset-inline:-4% -2%;bottom:-.32em;width:106%;height:.62em;overflow:visible}
@@ -82,13 +83,15 @@ p{margin:0}
 .btn.ghost{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
 .btn.ghost:hover{background:var(--sky-soft)}
 .btn[disabled]{opacity:.6;cursor:wait}
-.seal{justify-self:center;position:relative;width:min(340px,80vw);aspect-ratio:1}
-.seal::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff 0 55%,var(--sky-soft) 56% 100%)}
-.seal img{position:relative;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.photo{margin:0;position:relative;justify-self:stretch}
+.photo .main{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:40% 50%;border-radius:22px;box-shadow:0 18px 40px -22px rgba(27,42,122,.45)}
+.photo .badge{position:absolute;inset-inline-start:-18px;bottom:-18px;width:96px;height:96px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px var(--paper),0 8px 18px -8px rgba(27,42,122,.4)}
 @media (max-width:820px){
   .hero{padding:36px 0 40px}
   .hero .wrap{grid-template-columns:1fr;gap:18px}
-  .seal{order:-1;width:150px}
+  .photo{order:-1}
+  .photo .main{aspect-ratio:16/10;border-radius:16px}
+  .photo .badge{width:64px;height:64px;inset-inline-start:12px;bottom:-22px}
 }
 
 /* ---------- الأقسام ---------- */
@@ -118,6 +121,11 @@ section{padding:64px 0}
 .points li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .points li svg{width:30px;height:30px;color:var(--leaf)}
 @media (max-width:820px){.about{grid-template-columns:1fr;gap:26px}}
+.gallery{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:36px}
+.gallery figure{margin:0}
+.gallery img{width:100%;height:clamp(200px,28vw,330px);object-fit:cover;border-radius:16px}
+.gallery figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+@media (max-width:640px){.gallery{grid-template-columns:1fr}}
 
 /* الأخبار */
 .news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
@@ -153,7 +161,7 @@ input[type=tel]{direction:ltr;text-align:start}
 a.ci:hover{border-color:var(--sky)}
 .ci svg{width:26px;height:26px;color:var(--navy);flex:none}
 .ci b{display:block;font:600 13px var(--fh);color:var(--muted)}
-.ci span{display:block;font-size:16px;overflow-wrap:anywhere}
+.ci span{display:block;font-size:16px;overflow-wrap:anywhere;white-space:pre-line}
 .ci .ltr{direction:ltr;unicode-bidi:isolate}
 
 /* التذييل */
@@ -199,7 +207,7 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
           <a class="btn ghost" href="#apps" data-t="cta_apps">ادخل إلى المنصّات التعليمية</a>
         </div>
       </div>
-      <div class="seal"><img src="assets/logo.jpg" alt="شعار مجمع مدارس الحاج امحمد شالانج" width="340" height="340"></div>
+      <figure class="photo"><img class="main" src="assets/murals.webp" alt="" data-alt="alt_murals" width="1024" height="738"><img class="badge" src="assets/logo.jpg" alt="" width="96" height="96"></figure>
     </div>
   </div>
 
@@ -220,6 +228,10 @@ footer .copy{width:100%;font-size:13px;color:#B9C7E8;border-top:1px solid rgba(2
         <div id="aboutTxt"></div>
       </div>
       <ul class="points" id="points"></ul>
+    </div>
+    <div class="wrap gallery">
+      <figure><img src="assets/facade.webp" alt="" data-alt="alt_facade" width="1024" height="514" loading="lazy"><figcaption data-t="cap_facade"></figcaption></figure>
+      <figure><img src="assets/meeting-room.webp" alt="" data-alt="alt_room" width="828" height="621" loading="lazy"><figcaption data-t="cap_room"></figcaption></figure>
     </div>
   </section>
 
@@ -296,7 +308,7 @@ var T = {
     wa_open:"سنفتح واتساب لإرسال طلبكم إلى المدرسة.",no_form:"التسجيل عبر الموقع غير مفعّل بعد. تواصلوا معنا عبر الهاتف أو زوروا المدرسة.",
     contact_h:"اتّصل بنا",c_phone:"الهاتف",c_wa:"واتساب",c_email:"البريد الإلكتروني",c_addr:"العنوان",c_hours:"أوقات الاستقبال",c_map:"الموقع على الخريطة",c_map_go:"افتح الخريطة",c_fb:"فيسبوك",
     c_empty:"ستُضاف معلومات الاتّصال قريبًا.",admin:"دخول الإدارة",rights:"جميع الحقوق محفوظة",menu:"القائمة",kind:"نوع الطلب",home:"الصفحة الرئيسية",
-    wa_text:"السلام عليكم، أرسل هذا الطلب من موقع المدرسة:"},
+    wa_text:"السلام عليكم، أرسل هذا الطلب من موقع المدرسة:",cap_facade:"واجهة فرع تيارت",cap_room:"قاعة الاجتماعات",alt_facade:"واجهة مجمع مدارس شالانج، فرع تيارت",alt_murals:"واجهة فرع تيارت وعليها رسومات توعويّة للأطفال",alt_room:"قاعة الاجتماعات في المدرسة"},
   fr:{skip:"Aller au contenu",nav_apps:"Plateformes",nav_about:"L'école",nav_news:"Actualités",nav_reg:"Inscription",nav_contact:"Contact",
     cta_reg:"Inscrire votre enfant",cta_apps:"Accéder aux plateformes",
     apps_h:"Plateformes d'apprentissage",apps_p:"Des leçons et des tests interactifs pour chaque niveau, à suivre à l'école ou à la maison, sur téléphone ou ordinateur.",
@@ -309,23 +321,14 @@ var T = {
     wa_open:"WhatsApp va s'ouvrir pour envoyer votre demande à l'école.",no_form:"L'inscription en ligne n'est pas encore active. Appelez-nous ou passez à l'école.",
     contact_h:"Nous contacter",c_phone:"Téléphone",c_wa:"WhatsApp",c_email:"E-mail",c_addr:"Adresse",c_hours:"Horaires d'accueil",c_map:"Plan d'accès",c_map_go:"Ouvrir la carte",c_fb:"Facebook",
     c_empty:"Les coordonnées seront ajoutées bientôt.",admin:"Espace administration",rights:"Tous droits réservés",menu:"Menu",kind:"Type de demande",home:"Accueil",
-    wa_text:"Bonjour, voici ma demande envoyée depuis le site de l'école :"}
+    wa_text:"Bonjour, voici ma demande envoyée depuis le site de l'école :",cap_facade:"La façade de l'établissement de Teyarett",cap_room:"La salle de réunion",alt_facade:"Façade du Complexe Scolaire Challenge, établissement de Teyarett",alt_murals:"Façade de Teyarett ornée de fresques éducatives pour les enfants",alt_room:"La salle de réunion de l'école"}
 };
 
 /* ---------- المحتوى الافتراضيّ (تغيّره الإدارة من اللوحة) ---------- */
-var DEF = {
-  school_name_ar:"مجمع مدارس الحاج امحمد شالانج",
-  school_name_fr:"Groupe Scolaire El Hadj M'hamed Challenge",
-  hero_mark_ar:"شالانج",
-  hero_mark_fr:"Challenge",
-  tagline_ar:"تعليم متين، ومتابعة قريبة لكلّ تلميذ، وأدوات رقميّة ترافقه في المدرسة وفي البيت.",
-  tagline_fr:"Un enseignement solide, un suivi attentif de chaque élève, et des outils numériques qui l'accompagnent à l'école comme à la maison.",
-  about_ar:"مجمع مدارس الحاج امحمد شالانج مؤسّسة تعليميّة تضع التلميذ في قلب اهتمامها، وتعمل مع الأسر يدًا بيد ليبلغ كلّ طفل أفضل ما يستطيع.\nنجمع بين التدريس داخل الفصل ومنصّات تعليميّة رقميّة يراجع بها التلميذ دروسه ويختبر نفسه في البيت.",
-  about_fr:"Le Groupe Scolaire El Hadj M'hamed Challenge place l'élève au cœur de son action et travaille main dans la main avec les familles pour que chaque enfant donne le meilleur de lui-même.\nNous associons l'enseignement en classe à des plateformes numériques où l'élève révise ses leçons et s'évalue à la maison.",
-  points_ar:"متابعة فرديّة لتقدّم كلّ تلميذ\nمنصّات تعليميّة رقميّة لكلّ مستوى\nتواصل منتظم مع الأسر",
-  points_fr:"Un suivi individuel des progrès de chaque élève\nDes plateformes numériques pour chaque niveau\nUn dialogue régulier avec les familles",
-  levels_ar:"",levels_fr:""
-};
+var DEF = Object.assign({
+  school_name_ar:"مجمع مدارس الحاج امحمد شالانج", school_name_fr:"Groupe Scolaire Hadj M'hamed Challenge",
+  hero_mark_ar:"شالانج", hero_mark_fr:"Challenge", tagline_ar:"", tagline_fr:"", about_ar:"", about_fr:"", points_ar:"", points_fr:"", levels_ar:"", levels_fr:""
+}, window.SITE_DEFAULTS || {});
 var DEF_APPS = [{grade:"6",title_ar:"مساري إلى الإعداديّة",title_fr:"Mon parcours vers le collège",
   desc_ar:"كلّ دروس السنة السادسة واختباراتها، خطوة بخطوة، استعدادًا لمسابقة دخول الإعداديّة.",
   desc_fr:"Toutes les leçons et les tests de la 6e année, pas à pas, pour préparer le concours d'entrée au collège.",
@@ -348,6 +351,7 @@ function S(k){ // إعداد بحسب اللغة، مع الرجوع إلى ال
   if(DEF[k+"_"+LANG]!==undefined && !st[k+"_ar"]) return DEF[k+"_"+LANG];
   return st[k+"_ar"] || DEF[k+"_ar"] || st[k] || "";
 }
+function G(k){ return (DATA.settings||{})[k] || DEF[k] || "" }
 function pick(o,k){return (LANG==="fr" && o[k+"_fr"]) ? o[k+"_fr"] : (o[k+"_ar"]||o[k+"_fr"]||"")}
 function safeUrl(u){u=String(u||"").trim(); return (/^https:\/\/\S+$/i.test(u) || (/^[^:\s\/][^:\s]*$/.test(u))) ? u : ""}
 function fmtDate(s){var d=new Date(s); if(isNaN(d)) return ""; var p=function(n){return (n<10?"0":"")+n}; return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()}
@@ -368,6 +372,7 @@ function render(){
   var html = document.documentElement;
   html.lang = LANG; html.dir = LANG==="fr" ? "ltr" : "rtl";
   $$("[data-t]").forEach(function(el){ el.textContent = t(el.getAttribute("data-t")) });
+  $$("[data-alt]").forEach(function(el){ el.alt = t(el.getAttribute("data-alt")) });
   var nameAr = (DATA.settings.school_name_ar||DEF.school_name_ar), nameFr = (DATA.settings.school_name_fr||DEF.school_name_fr);
   var main = LANG==="fr" ? nameFr : nameAr, other = LANG==="fr" ? nameAr : nameFr;
   $$('[data-s="school_name"]').forEach(function(el){el.textContent = main});
@@ -414,13 +419,13 @@ function render(){
 
   // الاتّصال
   var st = DATA.settings||{}, items = [];
-  if(st.phone) items.push('<a class="ci" href="tel:'+esc(st.phone.replace(/[^0-9+]/g,""))+'">'+svg("phone")+'<span><b>'+esc(t("c_phone"))+'</b><span class="ltr">'+esc(st.phone)+'</span></span></a>');
-  if(st.whatsapp) items.push('<a class="ci" href="https://wa.me/'+esc(st.whatsapp.replace(/[^0-9]/g,""))+'" target="_blank" rel="noopener">'+svg("wa")+'<span><b>'+esc(t("c_wa"))+'</b><span class="ltr">'+esc(st.whatsapp)+'</span></span></a>');
-  if(st.email) items.push('<a class="ci" href="mailto:'+esc(st.email)+'">'+svg("mail")+'<span><b>'+esc(t("c_email"))+'</b><span class="ltr">'+esc(st.email)+'</span></span></a>');
+  if(G("phone")) items.push('<a class="ci" href="tel:'+esc(G("phone").replace(/[^0-9+]/g,""))+'">'+svg("phone")+'<span><b>'+esc(t("c_phone"))+'</b><span class="ltr">'+esc(G("phone"))+'</span></span></a>');
+  if(G("whatsapp")) items.push('<a class="ci" href="https://wa.me/'+esc(G("whatsapp").replace(/[^0-9]/g,""))+'" target="_blank" rel="noopener">'+svg("wa")+'<span><b>'+esc(t("c_wa"))+'</b><span class="ltr">'+esc(G("whatsapp"))+'</span></span></a>');
+  if(G("email")) items.push('<a class="ci" href="mailto:'+esc(G("email"))+'">'+svg("mail")+'<span><b>'+esc(t("c_email"))+'</b><span class="ltr">'+esc(G("email"))+'</span></span></a>');
   if(S("address")) items.push('<div class="ci">'+svg("pin")+'<span><b>'+esc(t("c_addr"))+'</b><span>'+esc(S("address"))+'</span></span></div>');
   if(S("hours")) items.push('<div class="ci">'+svg("clock")+'<span><b>'+esc(t("c_hours"))+'</b><span>'+esc(S("hours"))+'</span></span></div>');
-  if(safeUrl(st.map_url)&&/^https:/i.test(st.map_url)) items.push('<a class="ci" href="'+esc(st.map_url)+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(t("c_map_go"))+'</span></span></a>');
-  if(safeUrl(st.facebook)&&/^https:/i.test(st.facebook)) items.push('<a class="ci" href="'+esc(st.facebook)+'" target="_blank" rel="noopener">'+svg("fb")+'<span><b>'+esc(t("c_fb"))+'</b><span>'+esc(main)+'</span></span></a>');
+  if(safeUrl(G("map_url"))&&/^https:/i.test(G("map_url"))) items.push('<a class="ci" href="'+esc(G("map_url"))+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(S("map_label")||t("c_map_go"))+'</span></span></a>');
+  if(safeUrl(G("facebook"))&&/^https:/i.test(G("facebook"))) items.push('<a class="ci" href="'+esc(G("facebook"))+'" target="_blank" rel="noopener">'+svg("fb")+'<span><b>'+esc(t("c_fb"))+'</b><span>'+esc(main)+'</span></span></a>');
   $("#contactList").innerHTML = items.length ? items.join("") : '<p class="empty">'+esc(t("c_empty"))+'</p>';
 
   $("#copy").textContent = "© " + new Date().getFullYear() + " " + main + " · " + t("rights");
@@ -471,12 +476,12 @@ $("#form").addEventListener("submit", function(e){
   if(v("phone").replace(/[^0-9]/g,"").length < 8){ showMsg("err", t("e_phone")); f.elements.phone.focus(); return; }
   var st = DATA.settings||{};
   if(!ON){
-    if(st.whatsapp){
+    if(G("whatsapp")){
       var lines = [t("wa_text"), (KIND==="register"?t("k_reg"):t("k_contact")), t("f_parent")+": "+v("parent"), t("f_phone")+": "+v("phone")];
       if(KIND==="register"){ if(v("child")) lines.push(t("f_child")+": "+v("child")); if(v("level")) lines.push(t("f_level")+": "+v("level")); }
       if(v("message")) lines.push(v("message"));
       showMsg("ok", t("wa_open"));
-      window.open("https://wa.me/"+st.whatsapp.replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      window.open("https://wa.me/"+G("whatsapp").replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(lines.join("\n")), "_blank", "noopener");
     } else showMsg("err", t("no_form"));
     return;
   }

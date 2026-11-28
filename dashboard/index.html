@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
 <script src="../site-config.js"></script>
+<script src="../site-defaults.js"></script>
 <style>
 :root{--ink:#141B4D;--navy:#1B2A7A;--sky:#7EA6DA;--sky-soft:#E9F0FA;--leaf:#4E9A52;--leaf-soft:#E7F2E6;--sun:#E9A23B;--red:#B42318;--red-soft:#FDECEC;
   --paper:#F5F7FB;--line:#DCE3F0;--muted:#56618A;--fh:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;--fb:"IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif}
@@ -298,11 +299,11 @@ function requestsView(){
 const FIELDS = [
   ["الهويّة", [["school_name_ar","اسم المدرسة بالعربيّة"],["school_name_fr","اسم المدرسة بالفرنسيّة","ltr"],["hero_mark_ar","الكلمة التي تُبرَز بعلامة الصحّ (عربيّ)","",true],["hero_mark_fr","الكلمة التي تُبرَز بعلامة الصحّ (فرنسيّ)","ltr",true],["tagline_ar","الجملة التعريفيّة تحت الاسم (عربيّ)","",false,"ta"],["tagline_fr","الجملة التعريفيّة (فرنسيّ)","ltr",false,"ta"]]],
   ["عن المدرسة", [["about_ar","نبذة عن المدرسة (عربيّ) — كلّ سطر فقرة","",false,"ta"],["about_fr","نبذة (فرنسيّ)","ltr",false,"ta"],["points_ar","نقاط مميّزة (عربيّ) — نقطة في كلّ سطر","",false,"ta"],["points_fr","نقاط مميّزة (فرنسيّ)","ltr",false,"ta"],["levels_ar","المستويات المقترحة في استمارة التسجيل (عربيّ) — مستوى في كلّ سطر","",false,"ta"],["levels_fr","المستويات (فرنسيّ)","ltr",false,"ta"]]],
-  ["الاتّصال", [["phone","رقم الهاتف","ltr"],["whatsapp","رقم واتساب (بالرمز الدوليّ، مثل +222…)","ltr"],["email","البريد الإلكترونيّ","ltr"],["facebook","رابط صفحة فيسبوك","ltr"],["address_ar","العنوان (عربيّ)"],["address_fr","العنوان (فرنسيّ)","ltr"],["hours_ar","أوقات الاستقبال (عربيّ)"],["hours_fr","أوقات الاستقبال (فرنسيّ)","ltr"],["map_url","رابط الموقع على خرائط Google","ltr"]]]
+  ["الاتّصال", [["phone","رقم الهاتف","ltr"],["whatsapp","رقم واتساب (بالرمز الدوليّ، مثل +222…)","ltr"],["email","البريد الإلكترونيّ","ltr"],["facebook","رابط صفحة فيسبوك","ltr"],["address_ar","العنوان (عربيّ)"],["address_fr","العنوان (فرنسيّ)","ltr"],["hours_ar","أوقات الاستقبال (عربيّ)"],["hours_fr","أوقات الاستقبال (فرنسيّ)","ltr"],["map_url","رابط الموقع على خرائط Google","ltr"],["map_label_ar","اسم المكان على زرّ الخريطة (عربيّ)"],["map_label_fr","اسم المكان على زرّ الخريطة (فرنسيّ)","ltr"]]]
 ];
 function settingsView(){
-  const s = DATA.settings||{};
-  let h = `<div class="head"><div><h1>معلومات المدرسة</h1><p class="muted">ما تتركه فارغًا يُعرض بنصّه الافتراضيّ أو يُخفى (مثل الهاتف والعنوان).</p></div></div>
+  const s = Object.assign({}, window.SITE_DEFAULTS||{}, Object.fromEntries(Object.entries(DATA.settings||{}).filter(([,v])=>v!=="")));
+  let h = `<div class="head"><div><h1>معلومات المدرسة</h1><p class="muted">هذه هي المعلومات الظاهرة الآن في الموقع. عدِّل ما تريد ثمّ اضغط «حفظ المعلومات». الحقل الفارغ يُخفى من الموقع أو يعود إلى نصّه الأصليّ.</p></div></div>
   <form id="sf">${FIELDS.map(([g,fs])=>`<fieldset><legend>${g}</legend><div class="grid2">${fs.map(([k,l,d,short,ta])=>`<label class="f">${l}${ta?`<textarea name="${k}" ${d?'dir="ltr"':""}>${esc(s[k]||"")}</textarea>`:`<input name="${k}" value="${esc(s[k]||"")}" ${d?'dir="ltr"':""} ${short?'maxlength="40"':""}>`}</label>`).join("")}</div></fieldset>`).join("")}
   <div class="row-end"><p class="msg" id="pm" role="status"></p><button class="btn" type="submit">حفظ المعلومات</button></div></form>`;
   shell(h);
