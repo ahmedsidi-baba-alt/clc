@@ -128,6 +128,8 @@ code{background:var(--sky-soft);padding:1px 6px;border-radius:6px;font-size:13px
 .home .big:hover{border-color:var(--sky)}
 .home .big b{font:600 17px var(--fh);display:block}
 @media print{body *{visibility:hidden}.cred,.cred *{visibility:visible}.cred{position:absolute;inset:0 auto auto 0;width:100%;border-color:#000}.cred .row-end{display:none}}
+.mfollow{display:none;background:var(--sun,#E9A23B);color:#1B2A7A}
+@media (max-width:760px){.mfollow{display:inline-flex}}
 </style>
 </head>
 <body>
@@ -208,7 +210,7 @@ function shell(body){
   const nNew = DATA ? DATA.requests.filter(r=>r.status==="new").length : 0;
   const tab = ([id, label])=>`<button data-tab="${id}" ${TAB===id?'aria-current="page"':""}>${label}${id==="requests"&&nNew?` <span class="badge">${nNew}</span>`:""}</button>`;
   $("#app").innerHTML = `<header class="top"><div class="in"><a class="brand" href="../"><img src="../assets/logo.jpg" alt=""><span><b>لوحة المدرسة</b><small>مجمع مدارس الحاج امحمد شالانج</small></span></a>
-    <span class="who">${esc(ME.name||ME.username||ME.email)} · ${A.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span><a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
+    <span class="who">${esc(ME.name||ME.username||ME.email)} · ${A.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span>${followLinks().slice(0,1).map(l=>`<a class="btn sm mfollow" href="${esc(l.url)}">${icon("chart")} متابعة التلاميذ</a>`).join("")}<a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
   <nav class="tabs" aria-label="أقسام اللوحة"><div class="in">${tabsFor().map(tab).join("")}
     ${followLinks().map((l,i)=>`<a class="${i?"":"ext"}" href="${esc(l.url)}">${icon("chart")} ${esc(l.label)}</a>`).join("")}</div></nav><main>${body}</main>`;
   $("#out").onclick = async ()=>{ await A.logout(); ME=null; loginView(""); };

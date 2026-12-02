@@ -107,6 +107,45 @@ table.t{width:100%;border-collapse:collapse;font-size:.9rem;min-width:900px}
 .pin{font:800 1.6rem var(--fh);letter-spacing:4px;direction:ltr}
 .note{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:.9rem;color:var(--muted)}
 .empty{padding:30px;text-align:center;color:var(--muted)}
+/* الهاتف */
+.mlist{display:none}
+.sortsel{display:none;max-width:200px}
+.mc{display:block;text-decoration:none;color:inherit;background:var(--sheet);border-radius:18px;box-shadow:0 0 0 1.5px var(--line);padding:12px 14px}
+.mc .r1{display:flex;align-items:center;gap:10px}
+.mc .r1 .nm{flex:1;min-width:0}.mc .r1 .nm b{display:block;font-weight:800;font-size:1rem;overflow-wrap:anywhere}
+.mc .r1 .nm span{font-size:.75rem;color:var(--muted)}
+.mc .big{font:800 1.15rem/1.1 var(--fh);border-radius:12px;padding:6px 10px;min-width:70px;height:auto;text-align:center;display:grid}.mc .big small{font:600 .65rem var(--fb);opacity:.8}
+.mc .subs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mc .subs span{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:10px;padding:4px 2px;font-weight:800;font-size:.8rem}
+.mc .r3{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.8rem;color:var(--muted)}
+.mc .r3 b{color:var(--ink)}
+.mc .fl{margin-top:6px}
+.mc .mbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:10px;font-size:.78rem;color:var(--muted)}.mc .mbar b{color:var(--ink)}
+@media (max-width:760px){
+  .top .in{flex-wrap:wrap;padding:8px 12px;gap:8px}
+  .brand{flex:1}.brand b{font-size:.95rem}.brand>span>span{display:none}.brand img{width:36px;height:36px}
+  .who{margin-inline-start:0;width:100%;gap:6px;flex-wrap:wrap}.who>span:first-child{font-weight:700}
+  .who .btn{padding:5px 10px;font-size:.8rem}
+  .tabs{padding:0 8px}
+  main{padding:16px 12px 50px}
+  .head h1{font-size:1.35rem}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .kpi{padding:10px 12px}.kpi b{font-size:1.45rem}
+  .g3{grid-template-columns:1fr}
+  .cls .meta b{font-size:1.05rem}
+  .desk{display:none}
+  .mlist{display:grid;gap:10px}
+  .sortsel{display:block}
+  .filters input{max-width:none;flex:1 1 100%}
+  .card{padding:14px;border-radius:18px}
+  table.t.stack{min-width:0!important}
+  .t.stack thead{display:none}
+  .t.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .t.stack td{border:0;padding:2px 0;white-space:normal;font-size:.85rem}
+  .t.stack td:first-child{grid-column:1/-1;font-weight:800;font-size:.95rem}
+  .t.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:.75rem;font-weight:600}
+  .t.stack tr:hover td{background:none}
+}
 /* بطاقات الدخول للطباعة */
 #print{display:none}
 @media print{
@@ -425,7 +464,7 @@ async function classView(id){
    <div class="kpi k3"><b>${pct(avg(r=>r.expL?r.doneL/r.expL:0))}%</b><span>من الدروس المقرّرة حتّى الآن أُنجزت</span></div><div class="kpi k4"><b>${flagged("late")+flagged("low")}</b><span>تلميذًا يحتاج متابعة</span></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">تقدّم القسم عبر السنة</h2>${lineChart(plan, act2, "متوسّط القسم")}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">الوحدات الأضعف في القسم</h2>${weakMods.length?`<div class="list">`+weakMods.map(m=>`<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>${m.c.name} · ${m.s.length} نتيجة</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`).join("")+`</div>`:`<p class="muted">تظهر هنا الوحدات بعد أن يُنجز التلاميذ بعض الاختبارات.</p>`}</div></div>
-  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
+  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<select class="sortsel" aria-label="الترتيب" onchange="const [k,a]=this.value.split(':');SORT={k,asc:a==='1'};drawTable('${id}')">${[["name:1","الترتيب: الاسم"],["ready:0","الأعلى جاهزيّة"],["ready:1","الأقلّ جاهزيّة"],["tests:0","أفضل معدّل اختبارات"],["seen:0","الأقدم دخولًا"]].map(([v,l])=>`<option value="${v}" ${SORT.k+":"+(SORT.asc?1:0)===v?"selected":""}>${l}</option>`).join("")}</select><input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
   if(C.subjects) h = h.replace('<div class="grid g4">', `<p class="note" style="margin-top:0">أرى هنا نتائج موادّي فقط: ${coursesOf(C).map(c=>c.icon+" "+c.name).join("، ")}. الجاهزيّة محسوبة على هذه الموادّ.</p><div class="grid g4">`);
   shell("classes", h); drawTable(id);
 }
@@ -437,7 +476,11 @@ function drawTable(id){
   CS.forEach(c=>key["c_"+c.id]=r=>r.per.find(x=>x.c===c).r);
   const f=key[SORT.k]||key.name; rows=rows.slice().sort((a,b)=>{ const x=f(a),y=f(b); return (x<y?-1:x>y?1:0)*(SORT.asc?1:-1); });
   const th=(k,l)=>`<th class="${SORT.k===k?"sorted"+(SORT.asc?" asc":""):""}" onclick="SORT={k:'${k}',asc:SORT.k==='${k}'?!SORT.asc:${k==="name"}};drawTable('${id}')">${l}</th>`;
-  document.getElementById("tbl").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr>${th("name","التلميذ")}${th("ready","الجاهزيّة")}${CS.map(c=>th("c_"+c.id,`<span title="${c.name}">${c.icon}</span>`)).join("")}${th("lessons","الدروس المقرّرة")}${th("tests","معدّل الاختبارات")}${th("seen","آخر دخول")}<th>تنبيهات</th></tr></thead><tbody>`+
+  const mc = r=>`<a class="mc" href="#/student/${id}/${r.s.id}"><div class="r1"><div class="nm"><b>${esc(r.s.name)}</b><span dir="ltr">${esc(r.s.username)}${r.s.no?` · ${esc(r.s.no)}`:""}</span></div><span class="big cell ${cellCls(r.overall)}" title="الجاهزيّة للمسابقة">${pct(r.overall)}%<small>الجاهزيّة</small></span></div>
+    <div class="subs">${r.per.map(x=>`<span class="${cellCls(x.all.taken||x.all.done?x.r:null)}" title="${x.c.name}">${x.c.icon} ${pct(x.r)}%</span>`).join("")}</div>
+    <div class="mbar" title="الدروس المقرّرة حتّى الآن"><span>الدروس المقرّرة حتّى الآن</span><div class="bar"><i style="width:${r.expL?Math.min(100,Math.round(100*r.doneL/r.expL)):0}%;background:${r.expL&&r.doneL/r.expL>=.8?"var(--good)":r.expL&&r.doneL/r.expL>=.5?"var(--warn)":"var(--bad)"}"></i></div><b>${r.doneL}/${r.expL}</b></div>
+    <div class="r3"><span>الاختبارات <b>${P(r.avg)}</b> (${Object.keys(r.tests).length})</span><span>آخر دخول <b>${ago(r.s.last_seen)}</b></span></div>${r.flags.length?`<div class="fl">${flagsHTML(r.flags)}</div>`:""}</a>`;
+  document.getElementById("tbl").innerHTML = rows.length ? `<div class="mlist">${rows.map(mc).join("")}</div><div class="tbl-wrap desk"><table class="t"><thead><tr>${th("name","التلميذ")}${th("ready","الجاهزيّة")}${CS.map(c=>th("c_"+c.id,`<span title="${c.name}">${c.icon}</span>`)).join("")}${th("lessons","الدروس المقرّرة")}${th("tests","معدّل الاختبارات")}${th("seen","آخر دخول")}<th>تنبيهات</th></tr></thead><tbody>`+
    rows.map(r=>`<tr><td class="n"><a href="#/student/${id}/${r.s.id}">${esc(r.s.name)}</a><span>${esc(r.s.username)}${r.s.no?` · ${esc(r.s.no)}`:""}</span></td><td><span class="cell ${cellCls(r.overall)}">${pct(r.overall)}%</span></td>${r.per.map(x=>`<td><span class="cell ${cellCls(x.all.taken||x.all.done?x.r:null)}" title="${x.c.name}">${pct(x.r)}</span></td>`).join("")}<td>${r.doneL}/${r.expL}</td><td>${P(r.avg)} <span class="muted small">(${Object.keys(r.tests).length})</span></td><td>${ago(r.s.last_seen)}</td><td>${flagsHTML(r.flags)}</td></tr>`).join("")+`</tbody></table></div>` :
    `<div class="card empty">${C.rows.length?"لا يوجد تلاميذ يطابقون هذا التصفية.":(C.canManage?"لا يوجد تلاميذ في هذا القسم بعد. أضفهم من زرّ «إضافة تلاميذ».":"لا يوجد تلاميذ في هذا القسم بعد.")}</div>`;
 }
@@ -451,7 +494,7 @@ async function studentView(cid, sid){
    <div class="acts">${C.canManage?`<button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>`:""}${C.canDelete?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
   <div class="grid g2"><div class="card prof">${ring(r.overall,"الجاهزيّة")}<div><div class="grid g4" style="grid-template-columns:repeat(2,1fr)"><div class="kpi k3"><b>${r.doneL}/${r.expL}</b><span>دروس مقرّرة حتّى الآن</span></div><div class="kpi k4"><b>${r.takenT}/${r.expT}</b><span>اختبارات مقرّرة حتّى الآن</span></div></div><p class="small muted" style="margin:10px 0 0">معدّل كلّ الاختبارات: <b>${P(r.avg)}</b></p></div></div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">التقدّم عبر السنة</h2>${lineChart(r.curve.plan, r.curve.act, "تقدّم التلميذ")}</div></div>
-  <div class="sec"><h2>حسب المادّة</h2><div class="tbl-wrap"><table class="t" style="min-width:640px"><thead><tr><th>المادّة</th><th>الجاهزيّة</th><th>الدروس (كلّ السنة)</th><th>الاختبارات (كلّ السنة)</th><th>المعدّل</th></tr></thead><tbody>${r.per.map(x=>`<tr><td>${x.c.icon} ${x.c.name}</td><td><span class="cell ${cellCls(x.r)}">${pct(x.r)}%</span></td><td>${x.all.done}/${x.all.lessons}</td><td>${x.all.taken}/${x.all.tests}</td><td>${P(x.all.avg)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="sec"><h2>حسب المادّة</h2><div class="tbl-wrap"><table class="t stack" style="min-width:640px"><thead><tr><th>المادّة</th><th>الجاهزيّة</th><th>الدروس (كلّ السنة)</th><th>الاختبارات (كلّ السنة)</th><th>المعدّل</th></tr></thead><tbody>${r.per.map(x=>`<tr><td>${x.c.icon} ${x.c.name}</td><td data-l="الجاهزيّة"><span class="cell ${cellCls(x.r)}">${pct(x.r)}%</span></td><td data-l="الدروس">${x.all.done}/${x.all.lessons}</td><td data-l="الاختبارات">${x.all.taken}/${x.all.tests}</td><td data-l="المعدّل">${P(x.all.avg)}</td></tr>`).join("")}</tbody></table></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">وحدات تحتاج مراجعة</h2>${r.weak.length?`<div class="list">`+r.weak.slice(0,6).map(m=>{ const ls=[...new Set(m.ids.flatMap(id=>TESTBY.get(id).newL))].slice(0,3); return `<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>دروس للمراجعة: ${ls.map(l=>esc(l.t)).join("، ")}</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`; }).join("")+`</div>`:`<p class="muted">لا توجد وحدات ضعيفة حاليًّا.</p>`}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">آخر الاختبارات</h2>${recent.length?`<div class="list">`+recent.map(x=>`<div class="li"><span style="font-size:1.3rem">${x.t.c.icon}</span><div class="t"><b>${esc(x.t.name)}</b><span>${x.t.c.name} · ${weekName(x.t.w)} · ${x.v.n} ${x.v.n===1?"محاولة":"محاولات"}</span></div><span class="cell ${cellCls(x.v.best)}">${pct(x.v.best)}%</span></div>`).join("")+`</div>`:`<p class="muted">لم يُنجز أيّ اختبار بعد.</p>`}</div></div>`;
   shell("classes", h);
@@ -461,7 +504,7 @@ async function classesView(){
   shell("classes", loading());
   try{ OVERVIEW = await rpc("staff_overview",{p_app:APP}); }catch(e){ return shell("classes", `<p class="msg">${errText(e)}</p>`); }
   let h=`<div class="head"><h1>الأقسام</h1>${ME.role==="super"?`<div class="acts"><a class="btn ghost" href="${DASH}#structure">إدارة الأقسام في لوحة المدرسة</a></div>`:""}</div>`;
-  h+= OVERVIEW.length ? `<div class="tbl-wrap"><table class="t" style="min-width:640px"><thead><tr><th>القسم</th><th>الفرع</th><th>الرمز</th><th>التلاميذ</th><th>نشطون (7 أيّام)</th><th>المعلّمون</th></tr></thead><tbody>`+OVERVIEW.map(c=>`<tr><td class="n"><a href="#/class/${c.id}">${esc(c.name)}</a></td><td>${esc(c.branch_name)}</td><td dir="ltr" style="text-align:right">${esc(c.code)}</td><td>${c.students}</td><td>${c.active7}</td><td>${c.teachers.map(t=>esc(t.name)).join("، ")||"—"}</td></tr>`).join("")+`</tbody></table></div>` :
+  h+= OVERVIEW.length ? `<div class="tbl-wrap"><table class="t stack" style="min-width:640px"><thead><tr><th>القسم</th><th>الفرع</th><th>الرمز</th><th>التلاميذ</th><th>نشطون (7 أيّام)</th><th>المعلّمون</th></tr></thead><tbody>`+OVERVIEW.map(c=>`<tr><td class="n"><a href="#/class/${c.id}">${esc(c.name)}</a></td><td data-l="الفرع">${esc(c.branch_name)}</td><td data-l="الرمز"><span dir="ltr">${esc(c.code)}</span></td><td data-l="التلاميذ">${c.students}</td><td data-l="نشطون">${c.active7}</td><td data-l="المعلّمون">${c.teachers.map(t=>esc(t.name)).join("، ")||"—"}</td></tr>`).join("")+`</tbody></table></div>` :
     `<div class="card empty">${ME.role==="teacher"?"لم تُسنَد إليك أقسام بعد.":"لا توجد أقسام بعد."}</div>`;
   if(ME.role!=="teacher") h+=`<p class="note sec">رمز القسم يبدأ به اسم مستخدم كلّ تلميذ: <b dir="ltr">tey6a-01</b>، <b dir="ltr">tey6a-02</b>… ${ME.role==="super"?"تُنشأ الأقسام وتُنقل بين المستويات من لوحة المدرسة.":"يُنشئ المشرف العامّ الأقسام، ويمكنك تسجيل التلاميذ فيها."}</p>`;
   shell("classes", h);
