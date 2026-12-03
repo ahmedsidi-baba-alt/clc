@@ -1047,7 +1047,8 @@ begin
               'super_reset_staff_password','super_delete_staff','super_set_teacher_classes',
               'staff_overview','staff_class_data','staff_add_students_rows','staff_reset_pin','staff_update_student','super_delete_student',
               'site_public','site_submit_request','site_admin_data','site_save_app','site_delete_app','site_save_news',
-              'site_delete_news','site_set_request','site_save_settings')
+              'site_delete_news','site_set_request','site_save_settings',
+              'student_submit_work','student_my_works','staff_works','staff_works_pending','staff_work_get','staff_mark_work')
   loop
     execute format('grant execute on function %s to anon, authenticated', f.sig);
   end loop;
@@ -1056,4 +1057,5 @@ end $$;
 -- =====================================================================
 --  مشروع جديد فقط: أنشئ حسابك في Authentication ← Users ← Add user، ثمّ شغّل:
 --    select public.make_first_admin('your-email@example.com', 'الاسم');
+--  ثمّ شغّل works-setup.sql (أعمال التلاميذ وتصحيحها).
 -- =====================================================================

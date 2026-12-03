@@ -71,6 +71,19 @@ main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
 .pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--sky-soft);color:var(--navy);margin-inline-start:6px;vertical-align:2px}
 .pill.off{background:#EEF0F4;color:var(--muted)}
 .pill.new{background:#FFF3DF;color:#8A5300}
+.pill.ok{background:var(--leaf-soft);color:#24572A}.pill.redo{background:#FFF3DF;color:#8A5300}
+.work{grid-template-columns:1fr auto}
+.work > *{min-width:0}
+.filters{flex-wrap:wrap}
+.work .media{grid-column:1/-1;display:grid;gap:12px;min-width:0}
+.work .media img{width:100%;max-width:760px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.work .media audio{width:100%}
+.mark{grid-column:1/-1;display:grid;gap:10px;background:var(--sky-soft);border-radius:12px;padding:12px}
+.starsel{display:flex;gap:8px;flex-wrap:wrap}
+.starsel button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;font-size:15px;cursor:pointer}
+.starsel button.on{border-color:var(--navy);background:#fff;box-shadow:0 0 0 2px var(--navy) inset}
+.qc{display:flex;gap:6px;flex-wrap:wrap}.qc button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
+@media (max-width:640px){.work{grid-template-columns:1fr}.work .acts{justify-content:flex-start}}
 .pill.done{background:var(--leaf-soft);color:#24572A}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--muted)}
 /* المحرّر */
@@ -138,9 +151,10 @@ code{background:var(--sky-soft);padding:1px 6px;border-radius:6px;font-size:13px
 "use strict";
 const A = window.StaffAuth;
 let ME = null, DATA = null, STRUCT = null, STAFF = null, TAB = "", EDIT = null, RFILTER = "new", CRED = null, ASSIGN = null;
+let WORKS = [], WSTAT = "submitted", WCLASS = "", PENDING = 0, OPENW = null;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IC = { out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>' };
+const IC = { check:'<path d="M4 12l5 5L20 6"/>', out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>' };
 const icon = n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", BAD_URL:"الرابط غير صالح. اكتب مسارًا داخل الموقع مثل grade5/index.html أو رابطًا يبدأ بـ https://", TITLE_REQUIRED:"العنوان بالعربيّة مطلوب.",
   NAME_REQUIRED:"الاسم مطلوب.", BAD_CODE:"الرمز: حروف لاتينيّة صغيرة وأرقام فقط، بلا مسافات.", CODE_TAKEN:"هذا الرمز مستعمل لقسم آخر.", CLASS_NOT_EMPTY:"لا يمكن حذف قسم فيه تلاميذ.",
@@ -184,9 +198,9 @@ function afterLogin(){
 }
 function tabsFor(){
   if(!ME) return [];
-  if(ME.role==="super") return [["structure","هيكل المدرسة"],["staff","الطاقم"],["news","الأخبار"],["requests","طلبات التسجيل"],["apps","المنصّات التعليميّة"],["settings","معلومات المدرسة"]];
-  if(ME.role==="branch_admin") return [["news","أخبار الفرع"],["requests","طلبات التسجيل"],["account","حسابي"]];
-  return [["home","الرئيسيّة"],["account","حسابي"]];
+  if(ME.role==="super") return [["structure","هيكل المدرسة"],["staff","الطاقم"],["works","أعمال التلاميذ"],["news","الأخبار"],["requests","طلبات التسجيل"],["apps","المنصّات التعليميّة"],["settings","معلومات المدرسة"]];
+  if(ME.role==="branch_admin") return [["works","أعمال التلاميذ"],["news","أخبار الفرع"],["requests","طلبات التسجيل"],["account","حسابي"]];
+  return [["home","الرئيسيّة"],["works","أعمال التلاميذ"],["account","حسابي"]];
 }
 async function start(){
   try{ STRUCT = await A.rpc("school_structure"); ME = STRUCT.me; }
@@ -199,26 +213,30 @@ async function reload(){
   try{
     if(ME.role!=="teacher") DATA = await A.rpc("site_admin_data");
     if(isSuper() && (TAB==="structure"||TAB==="staff")) { STRUCT = await A.rpc("school_structure"); STAFF = await A.rpc("super_list_staff"); }
+    try{ PENDING = await A.rpc("staff_works_pending"); }catch(e){ if(e.code==="EXPIRED") return; PENDING = 0; }
+    if(TAB==="works") await loadWorks();
   }catch(e){ if(e.code==="EXPIRED") return; return shell(`<p class="msg">${errText(e)}</p>`); }
   render();
 }
 function followLinks(){
-  const apps = [...new Set((STRUCT&&STRUCT.grades||[]).map(g=>g.app).filter(Boolean))];
-  return apps.map(a=>({app:a, url:`../${a}/admin.html`, label: a==="grade6" ? "متابعة تلاميذ السادسة" : "متابعة "+a}));
+  const FOLLOW = { grade6:"متابعة تلاميذ السادسة" };   // المنصّات التي لها صفحة متابعة
+  const apps = [...new Set((STRUCT&&STRUCT.grades||[]).map(g=>g.app).filter(a=>FOLLOW[a]))];
+  return apps.map(a=>({app:a, url:`../${a}/admin.html`, label:FOLLOW[a]}));
 }
 function shell(body){
   const nNew = DATA ? DATA.requests.filter(r=>r.status==="new").length : 0;
-  const tab = ([id, label])=>`<button data-tab="${id}" ${TAB===id?'aria-current="page"':""}>${label}${id==="requests"&&nNew?` <span class="badge">${nNew}</span>`:""}</button>`;
+  const tab = ([id, label])=>`<button data-tab="${id}" ${TAB===id?'aria-current="page"':""}>${label}${id==="requests"&&nNew?` <span class="badge">${nNew}</span>`:""}${id==="works"&&PENDING?` <span class="badge">${PENDING}</span>`:""}</button>`;
   $("#app").innerHTML = `<header class="top"><div class="in"><a class="brand" href="../"><img src="../assets/logo.jpg" alt=""><span><b>لوحة المدرسة</b><small>مجمع مدارس الحاج امحمد شالانج</small></span></a>
     <span class="who">${esc(ME.name||ME.username||ME.email)} · ${A.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span>${followLinks().slice(0,1).map(l=>`<a class="btn sm mfollow" href="${esc(l.url)}">${icon("chart")} متابعة التلاميذ</a>`).join("")}<a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
   <nav class="tabs" aria-label="أقسام اللوحة"><div class="in">${tabsFor().map(tab).join("")}
     ${followLinks().map((l,i)=>`<a class="${i?"":"ext"}" href="${esc(l.url)}">${icon("chart")} ${esc(l.label)}</a>`).join("")}</div></nav><main>${body}</main>`;
   $("#out").onclick = async ()=>{ await A.logout(); ME=null; loginView(""); };
-  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{ TAB=b.dataset.tab; EDIT=null; CRED=null; ASSIGN=null; history.replaceState(null,"","#"+TAB); if((TAB==="structure"||TAB==="staff")&&!STAFF) return reload(); render(); });
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{ TAB=b.dataset.tab; EDIT=null; CRED=null; ASSIGN=null; OPENW=null; history.replaceState(null,"","#"+TAB); if(((TAB==="structure"||TAB==="staff")&&!STAFF) || TAB==="works") return reload(); render(); });
 }
 function render(){
-  ({structure:structureView, staff:staffView, news:newsView, requests:requestsView, apps:appsView, settings:settingsView, account:accountView, home:homeView}[TAB] || homeView)();
+  ({structure:structureView, staff:staffView, news:newsView, requests:requestsView, apps:appsView, settings:settingsView, account:accountView, home:homeView, works:worksView}[TAB] || homeView)();
 }
+document.addEventListener("click", e=>{ const g=e.target.closest("[data-gotab]"); if(g){ e.preventDefault(); TAB=g.dataset.gotab; OPENW=null; history.replaceState(null,"","#"+TAB); reload(); } });
 function armDelete(btn, fn){
   btn.onclick = async ()=>{
     if(!btn.classList.contains("armed")){ btn.classList.add("armed"); btn.textContent="تأكيد الحذف"; setTimeout(()=>{ if(btn.isConnected){ btn.classList.remove("armed"); btn.textContent="حذف"; } }, 4000); return; }
@@ -234,6 +252,7 @@ function homeView(){
   const sname = (app, ss)=> !ss ? "كلّ الموادّ" : ss.map(k=>{ const x=sub.find(s=>s.subject===k); return x?x.icon+" "+x.name:k; }).join("، ");
   const gr = id=>STRUCT.grades.find(g=>g.id===id)||{};
   shell(`<div class="home"><h1>مرحبًا ${esc(ME.name||"")}</h1>
+   <a class="big" href="#works" data-gotab="works">${icon("check")}<span><b>أعمال التلاميذ${PENDING?` <span class="badge">${PENDING}</span>`:""}</b><span class="muted">تسجيلات وكتابات ورسوم أرسلها تلاميذي من الدروس، أصحّحها هنا</span></span></a>
    ${followLinks().map(l=>`<a class="big" href="${esc(l.url)}">${icon("chart")}<span><b>${esc(l.label)}</b><span class="muted">نتائج تلاميذ أقسامي وتقدّمهم في موادّي</span></span></a>`).join("")}
    <div class="card"><h2 style="font-size:16px;margin-bottom:8px">أقسامي</h2>${cls.length?`<div class="list">${cls.map(c=>`<div><b>${esc(c.name)}</b> <span class="pill">${esc(brName(gr(c.grade).branch))}</span><div class="sub muted">${esc(gr(c.grade).name||"")} · ${sname(gr(c.grade).app, c.subjects)}</div></div>`).join("")}</div>`:`<p class="muted" style="margin:0">لم تُسنَد إليّ أقسام بعد. يُسندها المشرف العامّ.</p>`}</div></div>`);
 }
@@ -256,7 +275,7 @@ function accountView(){
 
 /* ---------- هيكل المدرسة (المشرف العامّ) ---------- */
 function structureView(){
-  const S = STRUCT, appOpts = [...new Set(["grade6"].concat(S.grades.map(g=>g.app).filter(Boolean)))];
+  const S = STRUCT, appOpts = [...new Set(["grade6","grade2"].concat(S.subjects.map(x=>x.app), S.grades.map(g=>g.app).filter(Boolean)))];
   const tname = t=>esc(t.name)+(t.subjects&&t.subjects[0]!=="*"?` <small>(${t.subjects.map(k=>(S.subjects.find(s=>s.subject===k)||{}).icon||k).join("")})</small>`:"");
   let h = `<div class="head"><div><h1>هيكل المدرسة</h1><p class="muted">الفروع ← المستويات ← الأقسام. مديرو الفروع يسجّلون التلاميذ في هذه الأقسام، ولا يُنشئون أقسامًا جديدة.</p></div>
     ${EDIT?"":`<button class="btn" id="addBr">${icon("plus")} فرع جديد</button>`}</div><p class="msg" id="pm" role="status"></p>`;
@@ -390,6 +409,65 @@ function bindAssign(f){
     try{ await A.rpc("super_set_teacher_classes",{p_staff:ASSIGN.id, p_rows:[...ASSIGN.rows].map(([c,s])=>({class:c, subjects:s}))}); ASSIGN=null; await reload(); alertMsg("تمّ حفظ الإسناد.", true); }
     catch(err){ $("#em2").textContent=errText(err); b.disabled=false; }
   };
+}
+
+/* ---------- أعمال التلاميذ ---------- */
+const LESSON_NAMES = { "g2-fr-01":"الفرنسيّة (الثانية) · الدرس 1" };
+const lessonName = k=>LESSON_NAMES[k] || k;
+async function loadWorks(){ WORKS = await A.rpc("staff_works", { p_status:WSTAT, p_class:WCLASS||null }); }
+const WST = { submitted:["new","ينتظر التصحيح"], redo:["redo","طُلبت إعادته"], marked:["ok","مصحَّح"], auto:["","نتيجة تلقائيّة"] };
+const COMMENTS = ["عمل ممتاز! 🌟","نطق جميل وواضح 👏","كتابة مرتّبة ✍️","محاولة جيّدة، والمزيد من التدريب 💪","المطلوب: تسجيل بصوت أعلى وأوضح 🎤","المطلوب: كتابة الحرف من الأعلى إلى الأسفل ⬇️"];
+function worksView(){
+  const cls = (STRUCT && STRUCT.classes) || [];
+  const fb = (k,l)=>`<button class="btn ${WSTAT===k?"":"soft"} sm" data-ws="${k}">${l}</button>`;
+  let h = `<div class="head"><div><h1>أعمال التلاميذ</h1><p class="muted">ما يرسله التلاميذ من الدروس: تسجيلات صوتيّة، كتابة، رسوم، ونتائج اختبارات. ${ME.role==="teacher"?"تظهر هنا أعمال أقسامي في موادّي فقط.":ME.role==="branch_admin"?"تظهر هنا أعمال تلاميذ فرعي.":""}</p></div></div>
+   <div class="filters" style="margin-bottom:10px">${fb("submitted","تنتظر التصحيح"+(PENDING?` (${PENDING})`:""))}${fb("redo","طُلبت إعادتها")}${fb("marked","مصحَّحة")}${fb("auto","نتائج الاختبارات")}${fb("all","الكلّ")}
+   <select id="wcls" style="max-width:260px"><option value="">كلّ الأقسام</option>${cls.map(c=>`<option value="${c.id}" ${c.id===WCLASS?"selected":""}>${esc(c.name)} · ${esc(brName((STRUCT.grades.find(g=>g.id===c.grade)||{}).branch))}</option>`).join("")}</select></div>
+   <p class="msg" id="pm" role="status"></p>`;
+  h += WORKS.length ? `<div class="list">${WORKS.map(workItem).join("")}</div>` : `<p class="empty">${WSTAT==="submitted"?"لا توجد أعمال تنتظر التصحيح الآن. 🎉":"لا توجد أعمال هنا."}</p>`;
+  shell(h);
+  document.querySelectorAll("[data-ws]").forEach(b=>b.onclick=async()=>{ WSTAT=b.dataset.ws; OPENW=null; await reloadWorks(); });
+  $("#wcls").onchange = async e=>{ WCLASS=e.target.value; OPENW=null; await reloadWorks(); };
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openWork(b.dataset.open));
+  if(OPENW) openWork(OPENW, true);
+}
+async function reloadWorks(){ try{ await loadWorks(); PENDING = await A.rpc("staff_works_pending"); }catch(e){ if(e.code==="EXPIRED") return; } worksView(); }
+function workItem(w){
+  const [pc, pl] = WST[w.status] || ["",w.status];
+  const res = w.status==="auto" && w.answer && w.answer.total ? ` · النتيجة <b>${w.answer.score} / ${w.answer.total}</b>` : "";
+  const mk = w.status==="marked" ? `<div class="sub">التصحيح: <b>${"⭐".repeat(w.stars||0)}${"☆".repeat(3-(w.stars||0))}</b>${w.comment?" · «"+esc(w.comment)+"»":""}${w.marked_by_name?" · "+esc(w.marked_by_name):""}</div>` :
+             w.status==="redo" ? `<div class="sub">طُلبت الإعادة${w.comment?": «"+esc(w.comment)+"»":""}</div>` : "";
+  return `<div class="item work" id="w-${w.id}"><div><h3>${esc(w.student_name)} <span class="pill ${pc}">${pl}</span>${w.attempts>1?`<span class="pill off">المحاولة ${w.attempts}</span>`:""}</h3>
+    <div class="sub">${esc(w.class_name)} · ${esc(w.branch_name||"")} · <span dir="ltr">${esc(w.username)}</span></div>
+    <div class="sub"><b>${esc(w.title)}</b> · ${esc(lessonName(w.lesson))} · ${esc(fmtTime(w.updated_at))}${res}</div>${mk}</div>
+    <div class="acts">${w.kind==="quiz"?"":`<button class="btn sm" data-open="${w.id}">${w.status==="submitted"?"فتح وتصحيح":"عرض"}</button>`}</div><div class="media" data-media></div></div>`;
+}
+async function openWork(id, keep){
+  const el = $("#w-"+id); if(!el) return; const box = el.querySelector("[data-media]");
+  if(box.innerHTML && !keep){ box.innerHTML=""; OPENW=null; return; }
+  OPENW = id; box.innerHTML = `<p class="muted">جارٍ التحميل…</p>`;
+  const w = WORKS.find(x=>x.id===id);
+  let d; try{ d = await A.rpc("staff_work_get", { p_id:id }); }catch(e){ box.innerHTML = `<p class="msg">${errText(e)}</p>`; return; }
+  let stars = w.stars==null ? null : w.stars;
+  box.innerHTML = `${d.media2?`<img src="${d.media2}" alt="عمل التلميذ: ${esc(w.title)}">`:""}${d.media?`<audio controls preload="auto" src="${d.media}"></audio>`:""}
+    <div class="mark"><b>تصحيحي</b>
+      <div class="starsel">${[[1,"⭐ يحتاج إلى مساعدة"],[2,"⭐⭐ جيّد"],[3,"⭐⭐⭐ ممتاز"]].map(([n,l])=>`<button type="button" data-st="${n}" class="${stars===n?"on":""}">${l}</button>`).join("")}</div>
+      <textarea data-c placeholder="ملاحظة قصيرة يقرؤها التلميذ (اختياريّة)">${esc(w.comment||"")}</textarea>
+      <div class="qc">${COMMENTS.map(c=>`<button type="button" data-q>${esc(c)}</button>`).join("")}</div>
+      <div class="row-end"><span class="msg" data-m></span><button class="btn soft" data-redo>🔁 أطلب إعادة</button><button class="btn" data-save>✅ حفظ التصحيح</button></div></div>`;
+  box.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ stars=+b.dataset.st; box.querySelectorAll("[data-st]").forEach(x=>x.classList.toggle("on", x===b)); });
+  const ta = box.querySelector("[data-c]");
+  box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ ta.value = ta.value ? ta.value.trim()+" "+b.textContent : b.textContent; });
+  const send = async status=>{
+    const m = box.querySelector("[data-m]");
+    if(status==="marked" && stars==null){ m.textContent = "اختر عدد النجوم أوّلًا."; return; }
+    box.querySelectorAll("button").forEach(b=>b.disabled=true);
+    try{ await A.rpc("staff_mark_work", { p_id:id, p_stars:status==="marked"?stars:null, p_comment:ta.value.trim(), p_status:status });
+      OPENW=null; await reloadWorks(); alertMsg(status==="marked"?"تمّ حفظ التصحيح. سيراه التلميذ في الدرس.":"طُلب من التلميذ إعادة العمل.", true); }
+    catch(e){ m.textContent = errText(e); box.querySelectorAll("button").forEach(b=>b.disabled=false); }
+  };
+  box.querySelector("[data-save]").onclick = ()=>send("marked");
+  box.querySelector("[data-redo]").onclick = ()=>send("redo");
 }
 
 /* ---------- المنصّات ---------- */
