@@ -343,7 +343,7 @@ const DASH = "../dashboard/";
 let ME = null, OVERVIEW = null, CLASSCACHE = {};
 const IC={ out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', back:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', ref:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>', home:'<path d="M4 11l8-7 8 7M6 10v10h12V10"/>' };
 const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", TOO_MANY:"الحدّ الأقصى 500 تلميذ في المرّة الواحدة." };
+const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", TOO_MANY:"الحدّ الأقصى 500 تلميذ في المرّة الواحدة.", BAD_CONFIRM:"الاسم المكتوب لا يطابق اسم القسم. لم يُحذف أيّ تلميذ.", NOT_FOUND:"هذا القسم غير موجود." };
 const errText = e=> ERR[e.code] || "تعذّر الاتّصال. حاول مجدّدًا.";
 const rpc = (fn, body)=>StaffAuth.rpc(fn, body);
 function toLogin(){ location.replace(DASH+"?next="+encodeURIComponent(location.pathname+location.hash)); }
@@ -459,7 +459,7 @@ async function classView(id){
   const mods={}; rows.forEach(r=>Object.entries(r.tests).forEach(([tid,v])=>{ const t=TESTBY.get(tid); if(!t||t.kind!=="week") return; const k=t.c.id+"|"+MODNAME(t); (mods[k]=mods[k]||{c:t.c,name:MODNAME(t),s:[]}).s.push(v.best); }));
   const weakMods=Object.values(mods).filter(m=>m.s.length>=3).map(m=>Object.assign(m,{avg:m.s.reduce((a,b)=>a+b,0)/m.s.length})).sort((a,b)=>a.avg-b.avg).slice(0,6);
   let h=`<div class="crumb"><a href="#/classes">الأقسام</a></div><div class="head"><div><h1>${esc(C.cls.name)}</h1><p class="muted" style="margin:4px 0 0">${esc(C.cls.branch_name||"")} · ${esc(C.cls.grade_name||"")} · ${n} تلميذًا · رمز القسم <b dir="ltr">${esc(C.cls.code)}</b></p></div>
-   <div class="acts">${C.canManage?`<button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button>`:""}<button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button></div></div>
+   <div class="acts">${C.canManage?`<button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button>`:""}<button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button>${C.canDelete&&n?`<button class="btn danger" onclick="deleteAllStudents('${id}')">حذف كلّ تلاميذ القسم</button>`:""}</div></div>
   <div class="grid g4"><div class="kpi k1"><b>${pct(avg(r=>r.overall))}%</b><span>متوسّط الجاهزيّة للمسابقة</span></div><div class="kpi k2"><b>${n?pct(act/n):0}%</b><span>نشطون هذا الأسبوع (${act}/${n})</span></div>
    <div class="kpi k3"><b>${pct(avg(r=>r.expL?r.doneL/r.expL:0))}%</b><span>من الدروس المقرّرة حتّى الآن أُنجزت</span></div><div class="kpi k4"><b>${flagged("late")+flagged("low")}</b><span>تلميذًا يحتاج متابعة</span></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">تقدّم القسم عبر السنة</h2>${lineChart(plan, act2, "متوسّط القسم")}</div>
@@ -571,6 +571,11 @@ async function toggleActive(cid,sid,on){ if(!on && !confirm("إيقاف الحس
 async function deleteStudent(cid,sid){ const r=CLASSCACHE[cid].rows.find(x=>x.s.id===sid);
   if(prompt(`الحذف نهائيّ ويمحو كلّ بيانات «${r.s.name}» وتقدّمه. للتأكيد اكتب: حذف`)!=="حذف") return;
   try{ await rpc("super_delete_student",{p_student:sid}); await loadClass(cid,true); location.hash="#/class/"+cid; }catch(e){ alert(errText(e)); } }
+async function deleteAllStudents(cid){ const C=CLASSCACHE[cid], n=C.rows.length, name=C.cls.name;
+  const typed=prompt(`سيُحذف ${n} تلميذًا من قسم «${name}» نهائيًّا، مع كلّ نتائجهم وتقدّمهم وأعمالهم وحساباتهم. لا يمكن التراجع عن ذلك.\n\nإن أردتم نسخة، أغلقوا هذه النافذة وصدِّروا CSV أوّلًا.\n\nللتأكيد اكتبوا اسم القسم كما هو: ${name}`);
+  if(typed===null) return;
+  if(typed.trim()!==name.trim()){ alert("الاسم المكتوب لا يطابق اسم القسم. لم يُحذف أيّ تلميذ."); return; }
+  try{ const k=await rpc("super_delete_class_students",{p_class:cid,p_confirm:typed}); await loadClass(cid,true); classView(cid); alert(`تمّ حذف ${k} تلميذًا من قسم «${name}».`); }catch(e){ alert(errText(e)); } }
 function downloadCSV(name, rows){
   const csv="﻿"+rows.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);

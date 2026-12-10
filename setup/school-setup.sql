@@ -866,6 +866,22 @@ begin
   delete from students where id = p_student;
 end $$;
 
+-- حذف كلّ تلاميذ قسم دفعة واحدة: المشرف العامّ فقط، ويُشترط كتابة اسم القسم كما هو للتأكيد.
+-- يُمحى معهم كلّ ما يرتبط بهم (النتائج، التقدّم، الجلسات، الأعمال) عبر on delete cascade. يُرجع عدد المحذوفين.
+create or replace function public.super_delete_class_students(p_class uuid, p_confirm text, p_tok uuid default null) returns integer
+language plpgsql security definer set search_path = public as $$
+declare me staff; cname text; n integer;
+begin
+  me := public._me(p_tok);
+  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  select name into cname from classes where id = p_class;
+  if cname is null then raise exception 'NOT_FOUND' using errcode = 'P0001'; end if;
+  if trim(coalesce(p_confirm, '')) <> trim(cname) then raise exception 'BAD_CONFIRM' using errcode = 'P0001'; end if;
+  delete from students where class_id = p_class;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
 -- =====================================================================
 --  الموقع
 -- =====================================================================
@@ -1045,7 +1061,7 @@ begin
               'school_structure','super_save_branch','super_delete_branch','super_save_grade','super_delete_grade',
               'super_save_class','super_delete_class','super_list_staff','super_create_staff','super_update_staff',
               'super_reset_staff_password','super_delete_staff','super_set_teacher_classes',
-              'staff_overview','staff_class_data','staff_add_students_rows','staff_reset_pin','staff_update_student','super_delete_student',
+              'staff_overview','staff_class_data','staff_add_students_rows','staff_reset_pin','staff_update_student','super_delete_student','super_delete_class_students',
               'site_public','site_submit_request','site_admin_data','site_save_app','site_delete_app','site_save_news',
               'site_delete_news','site_set_request','site_save_settings',
               'student_submit_work','student_my_works','staff_works','staff_works_pending','staff_work_get','staff_mark_work')
