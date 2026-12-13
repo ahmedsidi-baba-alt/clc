@@ -242,12 +242,21 @@ input[type=tel]{direction:ltr;text-align:start}
 @media (max-width:820px){.reg{grid-template-columns:1fr;gap:22px}.row{grid-template-columns:1fr}}
 
 /* الاتصال */
-.contact{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.ci{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;text-decoration:none;color:var(--ink)}
-a.ci:hover{border-color:var(--sky)}
-.ci svg{width:26px;height:26px;color:var(--navy);flex:none}
-.ci b{display:block;font:600 13px var(--fh);color:var(--muted)}
-.ci span{display:block;font-size:16px;overflow-wrap:anywhere;white-space:pre-line}
+.contact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.contact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.contact{grid-template-columns:1fr}}
+.ci{display:flex;gap:12px;align-items:center;min-height:68px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 22px 10px 10px;text-decoration:none;color:var(--ink);transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s ease,border-color .25s ease,box-shadow .25s ease}
+[dir="rtl"] .ci{padding:10px 10px 10px 22px}
+.ci:hover{transform:translateY(-3px);background:var(--sky-soft);border-color:var(--sky);box-shadow:0 12px 26px -16px rgba(27,42,122,.5)}
+a.ci:active{transform:translateY(-1px) scale(.98)}
+a.ci:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.ci .ic{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--sky-soft);color:var(--navy);flex:none;transition:background .25s ease,color .25s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.ci:hover .ic{background:var(--navy);color:#fff;transform:rotate(-8deg) scale(1.06)}
+.ci .ic svg{width:21px;height:21px}
+.ci .tx{display:block;min-width:0}
+.ci b{display:block;font:500 12.5px var(--fh);color:var(--muted);margin-bottom:2px}
+.ci .tx>span{display:block;font:500 15px/1.5 var(--fb);overflow-wrap:anywhere;white-space:pre-line}
+@media (prefers-reduced-motion:reduce){.ci,.ci .ic{transition:none}.ci:hover,a.ci:active{transform:none}.ci:hover .ic{transform:none}}
 .ci .ltr{direction:ltr;unicode-bidi:isolate}
 
 /* التذييل */
@@ -454,9 +463,15 @@ var ICON = {
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   fb:'<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8a0 0 0 0 1 0 0z"/>',
+  c_phone:'<path d="M6.5 3.5h3l1.5 4-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
+  c_chat:'<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.4 18.6z"/>',
+  c_clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
+  c_pin:'<path d="M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z"/><circle cx="12" cy="10" r="2.2"/>',
+  c_mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7.5l8 5.5 8-5.5"/>',
+  c_fb:'<path d="M17 3.5h-2.5A4.5 4.5 0 0 0 10 8v2.5H7.5v3.5H10v6.5h3.5V14h2.6l.9-3.5h-3.5V8a1 1 0 0 1 1-1H17z"/>',
   check:'<circle cx="12" cy="12" r="10" opacity=".18" fill="currentColor" stroke="none"/><path d="M7 12.5l3.2 3L17 8.5"/>'
 };
-function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>'}
+function svg(n,w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>'}
 
 /* ---------- العرض ---------- */
 function render(){
@@ -602,14 +617,17 @@ function render(){
 
   // الاتّصال
   var st = DATA.settings||{}, items = [];
-  if(G("phone")) items.push('<a class="ci" href="tel:'+esc(G("phone").replace(/[^0-9+]/g,""))+'">'+svg("phone")+'<span><b>'+esc(t("c_phone"))+'</b><span class="ltr">'+esc(G("phone"))+'</span></span></a>');
-  if(G("whatsapp")) items.push('<a class="ci" href="https://wa.me/'+esc(G("whatsapp").replace(/[^0-9]/g,""))+'" target="_blank" rel="noopener">'+svg("wa")+'<span><b>'+esc(t("c_wa"))+'</b><span class="ltr">'+esc(G("whatsapp"))+'</span></span></a>');
-  if(G("email")) items.push('<a class="ci" href="mailto:'+esc(G("email"))+'">'+svg("mail")+'<span><b>'+esc(t("c_email"))+'</b><span class="ltr">'+esc(G("email"))+'</span></span></a>');
-  if(S("address")) items.push('<div class="ci">'+svg("pin")+'<span><b>'+esc(t("c_addr"))+'</b><span>'+esc(S("address"))+'</span></span></div>');
-  if(S("hours")) items.push('<div class="ci">'+svg("clock")+'<span><b>'+esc(t("c_hours"))+'</b><span>'+esc(S("hours"))+'</span></span></div>');
-  if(safeUrl(G("map_url"))&&/^https:/i.test(G("map_url"))) items.push('<a class="ci" href="'+esc(G("map_url"))+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(S("map_label")||t("c_map_go"))+'</span></span></a>');
-  if(safeUrl(G("map_second_url"))&&/^https:/i.test(G("map_second_url"))) items.push('<a class="ci" href="'+esc(G("map_second_url"))+'" target="_blank" rel="noopener">'+svg("map")+'<span><b>'+esc(t("c_map"))+'</b><span>'+esc(S("map_second_label")||t("c_map_go"))+'</span></span></a>');
-  if(safeUrl(G("facebook"))&&/^https:/i.test(G("facebook"))) items.push('<a class="ci" href="'+esc(G("facebook"))+'" target="_blank" rel="noopener">'+svg("fb")+'<span><b>'+esc(t("c_fb"))+'</b><span>'+esc(main)+'</span></span></a>');
+  var card = function(href, ic, label, val, ltr, ext){
+    var inner = '<span class="ic">'+svg(ic,1.6)+'</span><span class="tx"><b>'+esc(label)+'</b><span'+(ltr?' class="ltr"':'')+'>'+esc(val)+'</span></span>';
+    return href ? '<a class="ci" href="'+esc(href)+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+inner+'</a>' : '<div class="ci">'+inner+'</div>';
+  };
+  if(G("phone")) items.push(card("tel:"+G("phone").replace(/[^0-9+]/g,""), "c_phone", t("c_phone"), G("phone"), 1));
+  if(G("whatsapp")) items.push(card("https://wa.me/"+G("whatsapp").replace(/[^0-9]/g,""), "c_chat", t("c_wa"), G("whatsapp"), 1, 1));
+  if(G("email")) items.push(card("mailto:"+G("email"), "c_mail", t("c_email"), G("email"), 1));
+  if(S("hours")) items.push(card("", "c_clock", t("c_hours"), S("hours")));
+  if(safeUrl(G("map_url"))&&/^https:/i.test(G("map_url"))) items.push(card(G("map_url"), "c_pin", t("c_map"), S("map_label")||t("c_map_go"), 0, 1));
+  if(safeUrl(G("map_second_url"))&&/^https:/i.test(G("map_second_url"))) items.push(card(G("map_second_url"), "c_pin", t("c_map"), S("map_second_label")||t("c_map_go"), 0, 1));
+  if(safeUrl(G("facebook"))&&/^https:/i.test(G("facebook"))) items.push(card(G("facebook"), "c_fb", t("c_fb"), main, 0, 1));
   $("#contactList").innerHTML = items.length ? items.join("") : '<p class="empty">'+esc(t("c_empty"))+'</p>';
 
   $("#copy").textContent = "© " + new Date().getFullYear() + " " + main + " · " + t("rights");
