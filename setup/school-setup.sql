@@ -11,8 +11,8 @@
 --  الأدوار:
 --   • super        : المشرف العامّ (يدخل بالبريد عبر Supabase). يرى كلّ شيء ويدير كلّ شيء.
 --   • branch_admin : مدير فرع (اسم مستخدم + كلمة مرور). يسجّل التلاميذ في فرعه ويتابعهم
---                    وينشر أخبار فرعه ويتابع طلبات التسجيل لفرعه. لا يُنشئ أقسامًا ولا مستويات
---                    ولا يُسند المعلّمين.
+--                    وينشر أخبار فرعه ويتابع طلبات التسجيل لفرعه. يُنشئ معلّمي فرعه ويُسند إليهم
+--                    أقسام فرعه وموادّها. لا يُنشئ أقسامًا ولا مستويات ولا مديرين.
 --   • teacher      : معلّم (اسم مستخدم + كلمة مرور). يرى نتائج أقسامه في موادّه فقط.
 --  المبدأ: لا يصل أحد إلى الجداول مباشرة. كلّ شيء يمرّ عبر دوالّ آمنة.
 -- =====================================================================
@@ -649,18 +649,27 @@ begin
 end $$;
 
 -- =====================================================================
---  إدارة الطاقم (المشرف العامّ فقط)
+--  إدارة الطاقم: المشرف العامّ للجميع، ومدير الفرع لمعلّمي فرعه فقط
 -- =====================================================================
+-- هل يدير «me» حساب العضو «t»؟
+create or replace function public._can_manage_staff(me public.staff, t public.staff) returns boolean
+language sql stable security definer set search_path = public as $$
+  select t.id is not null and t.role <> 'super' and t.id <> me.id and (
+         me.role = 'super'
+      or (me.role = 'branch_admin' and me.branch_id is not null and t.role = 'teacher' and t.branch_id = me.branch_id));
+$$;
+
 create or replace function public.super_list_staff(p_tok uuid default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me staff;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  if me.role not in ('super','branch_admin') then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.full_name, 'role', s.role, 'email', s.email, 'username', s.username,
            'branch', s.branch_id, 'active', s.active, 'last_seen', s.last_seen, 'has_password', s.pass_hash is not null,
            'classes', coalesce((select jsonb_agg(jsonb_build_object('class', t.class_id, 'subjects', t.subjects)) from teacher_classes t where t.staff_id = s.id), '[]'))
-           order by case s.role when 'super' then 0 when 'branch_admin' then 1 else 2 end, s.full_name) from staff s), '[]');
+           order by case s.role when 'super' then 0 when 'branch_admin' then 1 else 2 end, s.full_name)
+           from staff s where me.role = 'super' or public._can_manage_staff(me, s)), '[]');
 end $$;
 
 create or replace function public._new_staff_username(p_role text, p_branch uuid) returns text
@@ -681,8 +690,12 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare me staff; un text; pw text; rid uuid;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  if me.role not in ('super','branch_admin') then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   if p_role not in ('branch_admin','teacher') then raise exception 'BAD_ROLE' using errcode = 'P0001'; end if;
+  if me.role = 'branch_admin' then                     -- مدير الفرع: معلّمون في فرعه فقط
+    if p_role <> 'teacher' or me.branch_id is null then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+    p_branch := me.branch_id;
+  end if;
   if length(trim(coalesce(p_name,''))) < 2 then raise exception 'NAME_REQUIRED' using errcode = 'P0001'; end if;
   if p_branch is null or not exists (select 1 from branches where id = p_branch) then raise exception 'BRANCH_REQUIRED' using errcode = 'P0001'; end if;
   un := public._new_staff_username(p_role, p_branch);
@@ -697,9 +710,13 @@ language plpgsql security definer set search_path = public as $$
 declare me staff; t staff;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  if me.role not in ('super','branch_admin') then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   select * into t from staff where id = p_id;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0001'; end if;
+  if me.role = 'branch_admin' then                     -- مدير الفرع: معلّمو فرعه، ولا ينقلهم إلى فرع آخر
+    if not public._can_manage_staff(me, t) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+    p_branch := me.branch_id;
+  end if;
   if t.role = 'super' and (p_active = false or t.id = me.id and p_active = false) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   if t.role <> 'super' and p_branch is not null and not exists (select 1 from branches where id = p_branch) then raise exception 'NOT_FOUND' using errcode = 'P0001'; end if;
   update staff set full_name = coalesce(nullif(left(trim(p_name),120), ''), full_name),
@@ -714,9 +731,8 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare me staff; t staff; pw text; un text;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   select * into t from staff where id = p_id;
-  if not found or t.role = 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  if not found or not public._can_manage_staff(me, t) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   un := coalesce(t.username, public._new_staff_username(t.role, t.branch_id));
   pw := public._new_password();
   update staff set username = un, pass_hash = crypt(pw, gen_salt('bf', 8)), failed = 0, locked_until = null where id = p_id;
@@ -726,11 +742,11 @@ end $$;
 
 create or replace function public.super_delete_staff(p_id uuid, p_tok uuid default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare me staff;
+declare me staff; t staff;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
-  if p_id = me.id or exists (select 1 from staff where id = p_id and role = 'super') then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+  select * into t from staff where id = p_id;
+  if not found or not public._can_manage_staff(me, t) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   update site_news set author_id = null where author_id = p_id;
   delete from staff where id = p_id;
 end $$;
@@ -738,16 +754,18 @@ end $$;
 -- إسناد المعلّم: p_rows = [{"class": "<uuid>", "subjects": ["ma","sc"]}, …]  ("*" = كلّ الموادّ)
 create or replace function public.super_set_teacher_classes(p_staff uuid, p_rows jsonb, p_tok uuid default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare me staff; r jsonb; cid uuid; subj text[]; ap text;
+declare me staff; t staff; r jsonb; cid uuid; subj text[]; ap text;
 begin
   me := public._me(p_tok);
-  if me.role <> 'super' then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
-  if not exists (select 1 from staff where id = p_staff and role = 'teacher') then raise exception 'NOT_TEACHER' using errcode = 'P0001'; end if;
+  select * into t from staff where id = p_staff;
+  if not found or t.role <> 'teacher' then raise exception 'NOT_TEACHER' using errcode = 'P0001'; end if;
+  if not public._can_manage_staff(me, t) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
   if jsonb_typeof(p_rows) <> 'array' then raise exception 'BAD_INPUT' using errcode = 'P0001'; end if;
-  delete from teacher_classes where staff_id = p_staff;
+  -- يُستبدل إسناد الأقسام التي يديرها المتّصل فقط (مدير الفرع لا يمسّ أقسام فرع آخر)
+  delete from teacher_classes tc where tc.staff_id = p_staff and public._can_manage_class(me, tc.class_id);
   for r in select * from jsonb_array_elements(p_rows) loop
     cid := (r->>'class')::uuid;
-    continue when not exists (select 1 from classes where id = cid);
+    continue when not exists (select 1 from classes where id = cid) or not public._can_manage_class(me, cid);
     select coalesce(array_agg(distinct x), '{}') into subj from jsonb_array_elements_text(coalesce(r->'subjects','[]')) x;
     ap := public._class_app(cid);
     if '*' = any(subj) then subj := '{*}';
@@ -1064,7 +1082,8 @@ begin
               'staff_overview','staff_class_data','staff_add_students_rows','staff_reset_pin','staff_update_student','super_delete_student','super_delete_class_students',
               'site_public','site_submit_request','site_admin_data','site_save_app','site_delete_app','site_save_news',
               'site_delete_news','site_set_request','site_save_settings',
-              'student_submit_work','student_my_works','staff_works','staff_works_pending','staff_work_get','staff_mark_work')
+              'student_submit_work','student_my_works','staff_works','staff_works_pending','staff_work_get','staff_mark_work',
+              'staff_send_note','staff_notes','staff_remove_note','student_notes','student_notes_seen','student_note_opened')
   loop
     execute format('grant execute on function %s to anon, authenticated', f.sig);
   end loop;
@@ -1073,5 +1092,5 @@ end $$;
 -- =====================================================================
 --  مشروع جديد فقط: أنشئ حسابك في Authentication ← Users ← Add user، ثمّ شغّل:
 --    select public.make_first_admin('your-email@example.com', 'الاسم');
---  ثمّ شغّل works-setup.sql (أعمال التلاميذ وتصحيحها).
+--  ثمّ شغّل works-setup.sql (أعمال التلاميذ وتصحيحها)، ثمّ notes-setup.sql (رسائل المعلّمين).
 -- =====================================================================

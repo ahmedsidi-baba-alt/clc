@@ -80,7 +80,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.9rem;min-width:900px}
 .cell{display:inline-grid;place-items:center;min-width:42px;height:26px;border-radius:8px;font-weight:800;font-size:.8rem}
 .c0{background:var(--soft);color:var(--muted)}.c1{background:var(--bad-soft);color:var(--bad)}.c2{background:var(--warn-soft);color:var(--warn)}.c3{background:var(--good-soft);color:var(--good)}
 .flag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;margin-inline-end:4px}
-.f-late{background:var(--warn-soft);color:var(--warn)}.f-low{background:var(--bad-soft);color:var(--bad)}.f-idle{background:var(--soft);color:var(--muted)}.f-off{background:var(--line);color:var(--muted)}
+.f-skip{background:#E8E6FF;color:var(--indigo)}.f-late{background:var(--warn-soft);color:var(--warn)}.f-low{background:var(--bad-soft);color:var(--bad)}.f-idle{background:var(--soft);color:var(--muted)}.f-off{background:var(--line);color:var(--muted)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chipf{border:0;border-radius:999px;padding:6px 12px;background:var(--sheet);box-shadow:0 0 0 1.5px var(--line);cursor:pointer;font-weight:700;font-size:.85rem}
 .chipf.on{background:var(--night);color:#fff;box-shadow:none}
@@ -106,6 +106,11 @@ table.t{width:100%;border-collapse:collapse;font-size:.9rem;min-width:900px}
 .modal h2{margin-bottom:12px}
 .pin{font:800 1.6rem var(--fh);letter-spacing:4px;direction:ltr}
 .note{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:.9rem;color:var(--muted)}
+.notes{display:grid;gap:12px}.nt .nh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.nt .nb{margin:10px 0;white-space:pre-wrap;line-height:1.7}
+.nt .nf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:.88rem;color:var(--muted)}.nt .nf .acts{display:flex;gap:6px}
+.nt.removed{opacity:.65}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--soft);font-size:.78rem;font-weight:700}
+.lchip{display:inline-flex;align-items:center;gap:6px;background:#E8E6FF;color:var(--indigo);border-radius:999px;padding:5px 12px;font-weight:800;font-size:.84rem}.lchip .i{width:16px;height:16px}
+.skips .li .btn{flex:none}.toastm{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--night);color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 /* الهاتف */
 .mlist{display:none}
@@ -341,7 +346,7 @@ const CFG = window.PREP_CONFIG || {};
 const APP = "grade6";
 const DASH = "../dashboard/";
 let ME = null, OVERVIEW = null, CLASSCACHE = {};
-const IC={ out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', back:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', ref:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>', home:'<path d="M4 11l8-7 8 7M6 10v10h12V10"/>' };
+const IC={ out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', back:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', ref:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>', home:'<path d="M4 11l8-7 8 7M6 10v10h12V10"/>', msg:'<path d="M4 5h16v11H9l-5 4z"/>', book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 5v16"/>' };
 const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", TOO_MANY:"الحدّ الأقصى 500 تلميذ في المرّة الواحدة.", BAD_CONFIRM:"الاسم المكتوب لا يطابق اسم القسم. لم يُحذف أيّ تلميذ.", NOT_FOUND:"هذا القسم غير موجود." };
 const errText = e=> ERR[e.code] || "تعذّر الاتّصال. حاول مجدّدًا.";
@@ -370,13 +375,17 @@ function computeStudent(s, tests, lessons, days, allowed){
     if(vals.length>=3 && avg < 0.5) flags.push("low");
     if(idleDays===null || idleDays>7) flags.push("idle");
   }
+  // دروس اختُبر فيها التلميذ دون أن يفتحها (اختبارات الأسبوع فقط)
+  const skipped = [];
+  Object.keys(tests).forEach(id=>{ const t=TESTBY.get(id); if(!t||t.kind!=="week") return; t.newL.forEach(l=>{ const lp=LP.get(l); if((!lp||!lp.p) && !skipped.includes(l)) skipped.push(l); }); });
+  if(s.active && skipped.length) flags.push("skip");
   // الوحدات الضعيفة: معدّل أفضل نتيجة < 60٪
   const byMod = {};
   Object.entries(tests).forEach(([id,v])=>{ const t=TESTBY.get(id); if(!t||t.kind!=="week") return; const k=t.c.id+"|"+MODNAME(t); (byMod[k]=byMod[k]||{c:t.c,name:MODNAME(t),s:[],ids:[]}).s.push(v.best); byMod[k].ids.push(id); });
   const weak = Object.values(byMod).map(m=>Object.assign(m,{avg:m.s.reduce((a,b)=>a+b,0)/m.s.length})).filter(m=>m.avg<0.6).sort((a,b)=>a.avg-b.avg);
   const cv = curvesFor(allowed);
   const overall = allowed ? (per.length? per.reduce((a,x)=>a+x.r,0)/per.length : 0) : overallReadiness();
-  return { s, per, overall, expL, doneL, expT, takenT, avg, wk, idleDays, flags, weak, curve:cv, tests, lessons, days };
+  return { s, per, overall, expL, doneL, expT, takenT, avg, wk, idleDays, flags, weak, skipped, curve:cv, tests, lessons, days };
 }
 // منحنى التقدّم (المتوقَّع مقابل المنجَز) لموادّ محدّدة أو لكلّها
 function curvesFor(allowed){
@@ -403,7 +412,7 @@ async function loadClass(id, force){
 /* ---------- أجزاء العرض ---------- */
 const P = x=> x==null?"—":pct(x)+"%";
 const cellCls = v=> v==null?"c0": v>=0.7?"c3": v>=0.4?"c2":"c1";
-const FLAGTXT = {late:["f-late","متأخّر عن الخطّة"], low:["f-low","نتائج ضعيفة"], idle:["f-idle","غير نشط"], off:["f-off","موقوف"]};
+const FLAGTXT = {skip:["f-skip","اختبر دون الدرس"], late:["f-late","متأخّر عن الخطّة"], low:["f-low","نتائج ضعيفة"], idle:["f-idle","غير نشط"], off:["f-off","موقوف"]};
 const flagsHTML = f=> f.map(k=>`<span class="flag ${FLAGTXT[k][0]}">${FLAGTXT[k][1]}</span>`).join("");
 const ago = iso=>{ if(!iso) return "لم يدخل بعد"; const m=Math.round((Date.now()-new Date(iso))/60000); return m<60?`قبل ${Math.max(1,m)} د`: m<1440?`قبل ${Math.round(m/60)} س`:`قبل ${Math.round(m/1440)} يوم`; };
 function ring(v,label){ const r=54,C=2*Math.PI*r,o=C*(1-v); const col=v>=.7?"var(--good)":v>=.4?"var(--sun)":"var(--bad)";
@@ -418,9 +427,9 @@ function lineChart(plan, act, label){
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}</svg><div class="legend"><span><i style="background:var(--indigo)"></i>${label}</span><span><i style="background:var(--muted)"></i>المسار المخطَّط</span></div>`;
 }
 function shell(tab, body){
-  const tabs=[["overview","#/","نظرة عامّة"],["classes","#/classes","الأقسام"]];
+  const tabs=[["overview","#/","نظرة عامّة"],["classes","#/classes","الأقسام"],["notes","#/notes",ME.role==="teacher"?"رسائلي":"الرسائل"]];
   document.getElementById("root").innerHTML = `<header class="top"><div class="in"><a class="brand" href="#/"><img src="school-logo.jpg" alt="شعار المدرسة"><span><b>متابعة تلاميذ السادسة</b><span>مجمع مدارس الحاج امحمد شالانج · Groupe Scolaire Hadj M'hamed Challenge</span></span></a>
-   <div class="who"><span>${esc(ME.name||ME.username||ME.email)}</span><span class="role">${StaffAuth.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span><a class="btn sm ghost" href="${DASH}" style="background:rgba(255,255,255,.15);color:#fff">${icon("home")} لوحة المدرسة</a><button class="btn sm ghost" onclick="logout()" style="background:rgba(255,255,255,.15);color:#fff">خروج</button></div></div>
+   <div class="who"><span>${esc(ME.name||ME.username||ME.email)}</span><span class="role">${StaffAuth.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span><a class="btn sm ghost" href="index.html?preview=1" style="background:rgba(255,255,255,.15);color:#fff">${icon("book")} تصفّح الدروس</a><a class="btn sm ghost" href="${DASH}" style="background:rgba(255,255,255,.15);color:#fff">${icon("home")} لوحة المدرسة</a><button class="btn sm ghost" onclick="logout()" style="background:rgba(255,255,255,.15);color:#fff">خروج</button></div></div>
    <nav class="tabs">${tabs.map(([k,h,l])=>`<a href="${h}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav></header><main>${body}</main>`;
 }
 const loading = ()=>`<div class="empty">جارٍ تحميل البيانات…</div>`;
@@ -459,12 +468,12 @@ async function classView(id){
   const mods={}; rows.forEach(r=>Object.entries(r.tests).forEach(([tid,v])=>{ const t=TESTBY.get(tid); if(!t||t.kind!=="week") return; const k=t.c.id+"|"+MODNAME(t); (mods[k]=mods[k]||{c:t.c,name:MODNAME(t),s:[]}).s.push(v.best); }));
   const weakMods=Object.values(mods).filter(m=>m.s.length>=3).map(m=>Object.assign(m,{avg:m.s.reduce((a,b)=>a+b,0)/m.s.length})).sort((a,b)=>a.avg-b.avg).slice(0,6);
   let h=`<div class="crumb"><a href="#/classes">الأقسام</a></div><div class="head"><div><h1>${esc(C.cls.name)}</h1><p class="muted" style="margin:4px 0 0">${esc(C.cls.branch_name||"")} · ${esc(C.cls.grade_name||"")} · ${n} تلميذًا · رمز القسم <b dir="ltr">${esc(C.cls.code)}</b></p></div>
-   <div class="acts">${C.canManage?`<button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button>`:""}<button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button>${C.canDelete&&n?`<button class="btn danger" onclick="deleteAllStudents('${id}')">حذف كلّ تلاميذ القسم</button>`:""}</div></div>
+   <div class="acts">${ME.role==="teacher"?`<button class="btn" onclick="composeNote({cls:'${id}'})">${icon("msg")} رسالة إلى القسم</button>`:""}${C.canManage?`<button class="btn sun" onclick="addStudentsModal('${id}')">${icon("plus")} إضافة تلاميذ</button>`:""}<button class="btn ghost" onclick="exportCSV('${id}')">${icon("dl")} تصدير CSV</button><button class="btn ghost" onclick="loadClass('${id}',true).then(()=>classView('${id}'))">${icon("ref")} تحديث</button>${C.canDelete&&n?`<button class="btn danger" onclick="deleteAllStudents('${id}')">حذف كلّ تلاميذ القسم</button>`:""}</div></div>
   <div class="grid g4"><div class="kpi k1"><b>${pct(avg(r=>r.overall))}%</b><span>متوسّط الجاهزيّة للمسابقة</span></div><div class="kpi k2"><b>${n?pct(act/n):0}%</b><span>نشطون هذا الأسبوع (${act}/${n})</span></div>
    <div class="kpi k3"><b>${pct(avg(r=>r.expL?r.doneL/r.expL:0))}%</b><span>من الدروس المقرّرة حتّى الآن أُنجزت</span></div><div class="kpi k4"><b>${flagged("late")+flagged("low")}</b><span>تلميذًا يحتاج متابعة</span></div></div>
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">تقدّم القسم عبر السنة</h2>${lineChart(plan, act2, "متوسّط القسم")}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">الوحدات الأضعف في القسم</h2>${weakMods.length?`<div class="list">`+weakMods.map(m=>`<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>${m.c.name} · ${m.s.length} نتيجة</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`).join("")+`</div>`:`<p class="muted">تظهر هنا الوحدات بعد أن يُنجز التلاميذ بعض الاختبارات.</p>`}</div></div>
-  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<select class="sortsel" aria-label="الترتيب" onchange="const [k,a]=this.value.split(':');SORT={k,asc:a==='1'};drawTable('${id}')">${[["name:1","الترتيب: الاسم"],["ready:0","الأعلى جاهزيّة"],["ready:1","الأقلّ جاهزيّة"],["tests:0","أفضل معدّل اختبارات"],["seen:0","الأقدم دخولًا"]].map(([v,l])=>`<option value="${v}" ${SORT.k+":"+(SORT.asc?1:0)===v?"selected":""}>${l}</option>`).join("")}</select><input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
+  <div class="sec"><h2>التلاميذ</h2><div class="filters">${[["all","الكلّ",n],["skip","اختبر دون الدرس",flagged("skip")],["late","متأخّر عن الخطّة",flagged("late")],["low","نتائج ضعيفة",flagged("low")],["idle","غير نشط",flagged("idle")]].map(([k,l,c])=>`<button class="chipf ${FILTER===k?"on":""}" onclick="FILTER='${k}';classView('${id}')">${l} (${c})</button>`).join("")}<select class="sortsel" aria-label="الترتيب" onchange="const [k,a]=this.value.split(':');SORT={k,asc:a==='1'};drawTable('${id}')">${[["name:1","الترتيب: الاسم"],["ready:0","الأعلى جاهزيّة"],["ready:1","الأقلّ جاهزيّة"],["tests:0","أفضل معدّل اختبارات"],["seen:0","الأقدم دخولًا"]].map(([v,l])=>`<option value="${v}" ${SORT.k+":"+(SORT.asc?1:0)===v?"selected":""}>${l}</option>`).join("")}</select><input type="search" placeholder="بحث بالاسم أو الرقم" value="${esc(SEARCH)}" oninput="SEARCH=this.value;drawTable('${id}')"></div><div id="tbl"></div></div>`;
   if(C.subjects) h = h.replace('<div class="grid g4">', `<p class="note" style="margin-top:0">أرى هنا نتائج موادّي فقط: ${coursesOf(C).map(c=>c.icon+" "+c.name).join("، ")}. الجاهزيّة محسوبة على هذه الموادّ.</p><div class="grid g4">`);
   shell("classes", h); drawTable(id);
 }
@@ -491,10 +500,11 @@ async function studentView(cid, sid){
   const recent = Object.entries(r.tests).map(([id,v])=>({t:TESTBY.get(id),v})).filter(x=>x.t).sort((a,b)=>(b.v.d||0)-(a.v.d||0)).slice(0,8);
   let h=`<div class="crumb"><a href="#/classes">الأقسام</a> › <a href="#/class/${cid}">${esc(C.cls.name)}</a></div>
   <div class="head"><div><h1>${esc(r.s.name)}</h1><p class="muted" style="margin:4px 0 0"><b dir="ltr">${esc(r.s.username)}</b>${r.s.no?` · رقم التلميذ <b dir="ltr">${esc(r.s.no)}</b>`:""} · آخر دخول: ${ago(r.s.last_seen)} · أيّام التدرّب هذا الأسبوع: ${r.wk}</p><div style="margin-top:6px">${flagsHTML(r.flags)}</div></div>
-   <div class="acts">${C.canManage?`<button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>`:""}${C.canDelete?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
+   <div class="acts">${ME.role==="teacher"?`<button class="btn" onclick="composeNote({cls:'${cid}',student:'${sid}'})">${icon("msg")} رسالة إلى التلميذ</button>`:""}${C.canManage?`<button class="btn ghost" onclick="resetPin('${cid}','${sid}')">${icon("key")} رمز سرّيّ جديد</button><button class="btn ghost" onclick="renameStudent('${cid}','${sid}')">تعديل الاسم</button><button class="btn ghost" onclick="toggleActive('${cid}','${sid}',${!r.s.active})">${r.s.active?"إيقاف الحساب":"تفعيل الحساب"}</button>`:""}${C.canDelete?`<button class="btn danger" onclick="deleteStudent('${cid}','${sid}')">حذف نهائيّ</button>`:""}</div></div>
   <div class="grid g2"><div class="card prof">${ring(r.overall,"الجاهزيّة")}<div><div class="grid g4" style="grid-template-columns:repeat(2,1fr)"><div class="kpi k3"><b>${r.doneL}/${r.expL}</b><span>دروس مقرّرة حتّى الآن</span></div><div class="kpi k4"><b>${r.takenT}/${r.expT}</b><span>اختبارات مقرّرة حتّى الآن</span></div></div><p class="small muted" style="margin:10px 0 0">معدّل كلّ الاختبارات: <b>${P(r.avg)}</b></p></div></div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">التقدّم عبر السنة</h2>${lineChart(r.curve.plan, r.curve.act, "تقدّم التلميذ")}</div></div>
   <div class="sec"><h2>حسب المادّة</h2><div class="tbl-wrap"><table class="t stack" style="min-width:640px"><thead><tr><th>المادّة</th><th>الجاهزيّة</th><th>الدروس (كلّ السنة)</th><th>الاختبارات (كلّ السنة)</th><th>المعدّل</th></tr></thead><tbody>${r.per.map(x=>`<tr><td>${x.c.icon} ${x.c.name}</td><td data-l="الجاهزيّة"><span class="cell ${cellCls(x.r)}">${pct(x.r)}%</span></td><td data-l="الدروس">${x.all.done}/${x.all.lessons}</td><td data-l="الاختبارات">${x.all.taken}/${x.all.tests}</td><td data-l="المعدّل">${P(x.all.avg)}</td></tr>`).join("")}</tbody></table></div></div>
+  ${r.skipped.length?`<div class="card sec skips"><h2 style="font-size:1.05rem;margin-bottom:4px">اختبر دون أن يفتح الدرس</h2><p class="muted small" style="margin:0 0 10px">أجرى اختبار الأسبوع قبل أن يفتح هذه الدروس. ${ME.role==="teacher"?"أرسل له الدرس برسالة يفتحه منها بنقرة.":"يستطيع معلّم المادّة أن يرسل له الدرس برسالة."}</p><div class="list">${r.skipped.slice(0,8).map(l=>`<div class="li"><span style="font-size:1.3rem">${l.c.icon}</span><div class="t"><b>${esc(l.t)}</b><span>${l.c.name} · ${weekName(l.w)}</span></div>${ME.role==="teacher"?`<button class="btn ghost sm" onclick="nudgeLesson('${cid}','${sid}','${l.k}')">${icon("msg")} أرسل له الدرس</button>`:""}</div>`).join("")}</div></div>`:""}
   <div class="grid g2 sec"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">وحدات تحتاج مراجعة</h2>${r.weak.length?`<div class="list">`+r.weak.slice(0,6).map(m=>{ const ls=[...new Set(m.ids.flatMap(id=>TESTBY.get(id).newL))].slice(0,3); return `<div class="li"><span style="font-size:1.3rem">${m.c.icon}</span><div class="t"><b>${esc(m.name)}</b><span>دروس للمراجعة: ${ls.map(l=>esc(l.t)).join("، ")}</span></div><span class="cell ${cellCls(m.avg)}">${pct(m.avg)}%</span></div>`; }).join("")+`</div>`:`<p class="muted">لا توجد وحدات ضعيفة حاليًّا.</p>`}</div>
    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">آخر الاختبارات</h2>${recent.length?`<div class="list">`+recent.map(x=>`<div class="li"><span style="font-size:1.3rem">${x.t.c.icon}</span><div class="t"><b>${esc(x.t.name)}</b><span>${x.t.c.name} · ${weekName(x.t.w)} · ${x.v.n} ${x.v.n===1?"محاولة":"محاولات"}</span></div><span class="cell ${cellCls(x.v.best)}">${pct(x.v.best)}%</span></div>`).join("")+`</div>`:`<p class="muted">لم يُنجز أيّ اختبار بعد.</p>`}</div></div>`;
   shell("classes", h);
@@ -586,11 +596,109 @@ function exportCSV(cid){
   downloadCSV(`${C.cls.name}-${new Date().toISOString().slice(0,10)}.csv`, [head, ...C.rows.map(r=>[r.s.name,r.s.no?"'"+r.s.no:"",r.s.username,pct(r.overall),...r.per.map(x=>pct(x.r)),r.doneL,r.expL,Object.keys(r.tests).length,r.avg==null?"":pct(r.avg),r.s.last_seen?r.s.last_seen.slice(0,10):"",r.flags.map(f=>FLAGTXT[f][1]).join(" / ")])]);
 }
 
+/* ---------- رسائل المعلّمين إلى التلاميذ ---------- */
+const NOTE_ERR = { BODY_REQUIRED:"اكتب نصّ الرسالة.", TOO_LONG:"الرسالة طويلة: 1000 حرف على الأكثر.", BAD_LESSON:"هذا الدرس ليس من موادّك في هذا القسم.", NOTE_LIMIT:"بلغتَ حدّ 60 رسالة في اليوم. حاول غدًا.", NOT_FOUND:"هذا التلميذ ليس في هذا القسم." };
+const noteErr = e=> NOTE_ERR[e.code] || errText(e);
+const lessonByK = k=> LKEYS.get(k);
+const fmtWhen = iso=>{ const d=new Date(iso); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+let NOTES = null, NFILTER = "";
+async function ensureOverview(){ if(!OVERVIEW) OVERVIEW = await rpc("staff_overview",{p_app:APP}); return OVERVIEW; }
+const isManager = ()=> ME.role==="super" || ME.role==="branch_admin";
+
+async function notesView(){
+  shell("notes", loading());
+  try{ await ensureOverview(); NOTES = await rpc("staff_notes", {p_class:null}); }catch(e){ return shell("notes", `<p class="msg">${errText(e)}</p>`); }
+  const mine = ME.role==="teacher";
+  const list = NOTES.filter(n=>!NFILTER || n.class===NFILTER);
+  const classes = [...new Map(NOTES.map(n=>[n.class, n.class_name])).entries()];
+  let h = `<div class="head"><div><h1>${mine?"رسائلي إلى التلاميذ":"رسائل المعلّمين"}</h1><p class="muted" style="margin:4px 0 0">${mine
+      ? "رسائل قصيرة تصل إلى التلاميذ في التطبيق. يمكن إرفاق درس يفتحه التلميذ بنقرة، وترى هنا من قرأ ومن فتح الدرس."
+      : ME.role==="super" ? "كلّ ما أرسله المعلّمون إلى التلاميذ. يمكنك إخفاء رسالة فتختفي من تطبيق التلاميذ." : "ما أرسله معلّمو فرعك إلى التلاميذ. يمكنك إخفاء رسالة فتختفي من تطبيق التلاميذ."}</p></div>
+    <div class="acts">${OVERVIEW.length && mine?`<button class="btn sun" onclick="composeNote({})">${icon("msg")} رسالة جديدة</button>`:""}</div></div>`;
+  if(classes.length>1) h += `<div class="filters"><select class="sortsel" aria-label="القسم" onchange="NFILTER=this.value;notesView()"><option value="">كلّ الأقسام</option>${classes.map(([id,nm])=>`<option value="${id}" ${NFILTER===id?"selected":""}>${esc(nm)}</option>`).join("")}</select></div>`;
+  if(!OVERVIEW.length && mine) h += `<div class="card empty">لم تُسنَد إليك أقسام بعد، فلا يمكنك مراسلة التلاميذ.</div>`;
+  else if(!list.length) h += `<div class="card empty">${mine?"لم ترسل رسائل بعد. اضغط «رسالة جديدة»، أو أرسل من صفحة القسم أو التلميذ.":"لا رسائل بعد."}</div>`;
+  else h += `<div class="notes">${list.map(noteCard).join("")}</div>`;
+  shell("notes", h);
+}
+function noteCard(n){
+  const l = n.lesson_k ? lessonByK(n.lesson_k) : null, ltitle = l ? l.t : n.lesson_t;
+  const read = n.reads.length, opened = n.reads.filter(r=>r[2]).length;
+  const canHide = !n.removed && (n.mine || isManager());
+  return `<article class="card nt ${n.removed?"removed":""}"><div class="nh"><b>${n.student?`إلى ${esc(n.student_name||"تلميذ")}`:"إلى القسم كلّه"}</b><span class="pill">${esc(n.class_name)}</span>${n.mine?"":`<span class="muted small">من ${esc(n.author_name)}</span>`}<span class="muted small" style="margin-inline-start:auto">${fmtWhen(n.created_at)}</span></div>
+    <p class="nb">${esc(n.body)}</p>${ltitle?`<span class="lchip">${icon("book")} ${esc(ltitle)}</span>`:""}
+    <div class="nf"><span>${n.removed?`<span class="flag f-off">مخفيّة عن التلاميذ</span>`:`قرأها <b>${read}</b> من ${n.to}${ltitle?` · فتح الدرس <b>${opened}</b>`:""}`}</span>
+      <span class="acts"><button class="btn ghost sm" onclick="whoRead('${n.id}')">من قرأها؟</button>${canHide?`<button class="btn ghost sm" onclick="hideNote('${n.id}',this)">إخفاء</button>`:""}</span></div></article>`;
+}
+async function whoRead(id){
+  const n = NOTES.find(x=>x.id===id); if(!n) return;
+  let C; try{ C = await loadClass(n.class); }catch(e){ return alert(errText(e)); }
+  const R = new Map(n.reads.map(r=>[r[0], r]));
+  const people = (n.student ? C.rows.filter(r=>r.s.id===n.student) : C.rows.filter(r=>r.s.active)).map(r=>({name:r.s.name, r:R.get(r.s.id)}));
+  people.sort((a,b)=>(a.r?0:1)-(b.r?0:1) || a.name.localeCompare(b.name,"ar"));
+  modal(`<h2>من قرأ الرسالة؟</h2><p class="muted small" style="margin-top:0">${esc(n.body.slice(0,120))}${n.body.length>120?"…":""}</p>
+   <div class="list">${people.map(p=>`<div class="li"><div class="t"><b>${esc(p.name)}</b><span>${p.r?`قرأها ${fmtWhen(p.r[1])}${p.r[2]?` · فتح الدرس ${fmtWhen(p.r[2])}`:""}`:"لم يقرأها بعد"}</span></div>${p.r?(p.r[2]?`<span class="cell c3">✓ الدرس</span>`:`<span class="cell c2">قرأ</span>`):`<span class="cell c0">—</span>`}</div>`).join("")||`<p class="muted">لا تلاميذ.</p>`}</div>
+   <div class="acts" style="display:flex;margin-top:12px"><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
+}
+async function hideNote(id, b){
+  if(!confirm("إخفاء الرسالة؟ تختفي من تطبيق التلاميذ، وتبقى هنا بعلامة «مخفيّة».")) return;
+  b.disabled = true;
+  try{ await rpc("staff_remove_note", {p_id:id}); notesView(); }catch(e){ b.disabled=false; alert(errText(e)); }
+}
+
+// نافذة الكتابة. o = {cls, student, lesson, body}
+let COMPOSE = null;
+async function composeNote(o){
+  try{ await ensureOverview(); }catch(e){ return alert(errText(e)); }
+  if(!OVERVIEW.length) return alert("لا أقسام مسندة إليك بعد.");
+  COMPOSE = Object.assign({cls:OVERVIEW.length===1?OVERVIEW[0].id:"", student:"", lesson:"", body:""}, o);
+  if(COMPOSE.cls) try{ await loadClass(COMPOSE.cls); }catch(e){}
+  closeModal(); modal(`<div id="cmp"></div>`); drawCompose();
+}
+function drawCompose(){
+  const box = document.getElementById("cmp"); if(!box) return;
+  const c = OVERVIEW.find(x=>x.id===COMPOSE.cls), C = COMPOSE.cls ? CLASSCACHE[COMPOSE.cls] : null;
+  const allowed = c && c.subjects ? new Set(c.subjects) : null;
+  const courses = D.courses.filter(x=>!allowed || allowed.has(x.id));
+  const studs = C ? C.rows.filter(r=>r.s.active).map(r=>r.s).sort((a,b)=>a.name.localeCompare(b.name,"ar")) : [];
+  box.innerHTML = `<h2>رسالة إلى التلاميذ</h2>
+   <div class="grid g2" style="gap:12px">
+    <label class="f">القسم<select id="c-cls" onchange="COMPOSE.cls=this.value;COMPOSE.student='';COMPOSE.lesson='';loadClass(this.value).then(drawCompose,drawCompose)"><option value="">اختر القسم</option>${OVERVIEW.map(x=>`<option value="${x.id}" ${x.id===COMPOSE.cls?"selected":""}>${esc(x.name)}${OVERVIEW.some(y=>y.branch!==x.branch)?" · "+esc(x.branch_name):""}</option>`).join("")}</select></label>
+    <label class="f">إلى<select id="c-to" ${COMPOSE.cls?"":"disabled"} onchange="COMPOSE.student=this.value"><option value="">القسم كلّه${C?` (${studs.length})`:""}</option>${studs.map(s=>`<option value="${s.id}" ${s.id===COMPOSE.student?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+   </div>
+   <label class="f" style="margin-top:12px">الرسالة<textarea id="c-body" maxlength="1000" style="min-height:120px" placeholder="مثال: راجعوا درس توحيد المقامات قبل اختبار الخميس." oninput="COMPOSE.body=this.value;document.getElementById('c-n').textContent=this.value.length">${esc(COMPOSE.body)}</textarea><span class="muted small"><span id="c-n">${COMPOSE.body.length}</span>/1000 · يقرؤها التلميذ ولا يستطيع الردّ.</span></label>
+   <label class="f" style="margin-top:12px">إرفاق درس (اختياريّ)<select id="c-les" ${COMPOSE.cls?"":"disabled"} onchange="COMPOSE.lesson=this.value"><option value="">بلا درس</option>${courses.map(x=>`<optgroup label="${esc(x.icon+" "+x.name)}">${x.lessons.map(l=>`<option value="${esc(l.k)}" ${l.k===COMPOSE.lesson?"selected":""}>${esc(l.t)}</option>`).join("")}</optgroup>`).join("")}</select><span class="muted small">يظهر للتلميذ زرّ يفتح الدرس مباشرة، وترى من فتحه.</span></label>
+   <p class="msg" id="c-msg" role="alert"></p>
+   <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sun" id="c-send" onclick="sendNote()">${icon("msg")} إرسال</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`;
+}
+async function sendNote(){
+  const m = document.getElementById("c-msg"), b = document.getElementById("c-send");
+  COMPOSE.body = document.getElementById("c-body").value;
+  if(!COMPOSE.cls){ m.textContent = "اختر القسم."; return; }
+  if(!COMPOSE.body.trim()){ m.textContent = "اكتب نصّ الرسالة."; return; }
+  const l = COMPOSE.lesson ? lessonByK(COMPOSE.lesson) : null;
+  b.disabled = true; m.textContent = "";
+  try{
+    await rpc("staff_send_note", {p_class:COMPOSE.cls, p_student:COMPOSE.student||null, p_body:COMPOSE.body.trim(), p_lesson:COMPOSE.lesson||null, p_lesson_title:l?l.t:null});
+    const who = COMPOSE.student ? ((CLASSCACHE[COMPOSE.cls].rows.find(r=>r.s.id===COMPOSE.student)||{s:{}}).s.name||"التلميذ") : "القسم كلّه";
+    closeModal(); COMPOSE = null; NOTES = null;
+    if(location.hash.startsWith("#/notes")) notesView();
+    toastMsg(`أُرسلت الرسالة إلى ${who}.`);
+  }catch(e){ m.textContent = noteErr(e); b.disabled = false; }
+}
+function toastMsg(t){ const d=document.createElement("div"); d.className="toastm"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), 3200); }
+// زرّ «أرسل له هذا الدرس» من صفحة التلميذ
+function nudgeLesson(cid, sid, k){
+  const l = lessonByK(k);
+  composeNote({cls:cid, student:sid, lesson:k, body:`أجريتَ الاختبار قبل أن تفتح درس «${l?l.t:""}». افتح الدرس من الزرّ أدناه، ثمّ أعد الاختبار لتحسّن نتيجتك 💪`});
+}
+
 /* ---------- التوجيه والتشغيل ---------- */
 function route(){
   if(!ME) return;
   const [r,a,b] = location.hash.replace(/^#\/?/,"").split("/");
   if(r==="classes") classesView();
+  else if(r==="notes") notesView();
   else if(r==="class" && a) classView(a);
   else if(r==="student" && a && b) studentView(a,b);
   else overview();

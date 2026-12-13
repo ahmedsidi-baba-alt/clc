@@ -68,6 +68,13 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chips{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .chip{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border-radius:999px;background:var(--lemon);color:var(--night);font-family:var(--fh);font-weight:800;font-size:.95rem}
 .chip.fire{background:#fff}
+.chip.bell{background:#fff;text-decoration:none;position:relative}.chip.bell i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E5484D;color:#fff;font:800 .72rem/20px var(--fh);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--night)}
+.nban{background:var(--night);color:#fff;border-radius:26px;padding:16px;display:grid;gap:10px}.nban .nh{display:flex;align-items:center;gap:8px;font-size:.85rem;opacity:.85}.nban .nh a{margin-inline-start:auto;color:var(--lemon);font-weight:800;text-decoration:none}
+.nban p{margin:0;font-size:1.05rem;line-height:1.75;white-space:pre-wrap}.nban .row{display:flex;flex-wrap:wrap;gap:8px}.nban .pillbtn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.nitem{background:var(--sheet);border-radius:22px;box-shadow:0 0 0 1.5px var(--line);padding:14px;display:grid;gap:8px}.nitem.new{box-shadow:0 0 0 2px var(--indigo)}
+.nitem .nh{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}.nitem .nh b{color:var(--ink);font-size:.92rem}.nitem .nh .tag{margin-inline-start:auto;background:var(--indigo);color:#fff;border-radius:999px;padding:1px 9px;font-weight:800}
+.nitem p{margin:0;line-height:1.75;white-space:pre-wrap}.nlist{display:grid;gap:10px}
+.pvbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--lemon);color:var(--night);font:700 .88rem var(--fh)}.pvbar span{flex:1}.pvbar a{color:var(--night);font-weight:800}
 .stage.sun .chip{background:#fff}
 .stage h1{font-size:1.9rem;font-weight:800;margin-top:14px}
 .stage .lead{margin:4px 0 0;opacity:.92;max-width:34ch}
@@ -360,6 +367,29 @@ nav.dock a.on svg{background:color-mix(in srgb,var(--indigo) 14%,transparent);bo
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="config.js"></script>
 <script src="prep-data.js"></script>
+<script src="../assets/staff-auth.js"></script>
+<script>
+/* معاينة المعلّم (index.html?preview=1): يتصفّح المعلّم دروس موادّه واختباراتها، ولا يُرسَل شيء إلى حساب أيّ تلميذ */
+(function(){
+  if(!/[?&]preview=1(&|$)/.test(location.search)) return;
+  const P = window.PREVIEW = {state:"wait"}, K = "prep6-preview";
+  let a=null; try{ a=JSON.parse(localStorage.getItem("prep6-auth")||"null"); }catch(e){}
+  if(a && a.token && !a.invalid){ P.state="student"; return; }
+  if(!window.StaffAuth || !StaffAuth.has()){ P.state="nostaff"; return; }
+  let c=null; try{ c=JSON.parse(sessionStorage.getItem(K)||"null"); }catch(e){}
+  if(c && Date.now()-c.at < 36e5){
+    Object.assign(P, {state: c.subjects && !c.subjects.length ? "noclass" : "ok", name:c.name, subjects:c.subjects});
+    if(c.subjects && window.PREP){ const s=new Set(c.subjects); window.PREP.courses = window.PREP.courses.filter(x=>s.has(x.id)); }
+    return;
+  }
+  Promise.all([StaffAuth.rpc("staff_me"), StaffAuth.rpc("staff_overview",{p_app:"grade6"})]).then(([me, ov])=>{
+    let subjects = null;                                   // null = كلّ الموادّ (المديرون، أو معلّم بكلّ الموادّ)
+    if(me && me.role==="teacher"){ const s=new Set(); let all=false; (ov||[]).forEach(x=>{ if(!x.subjects) all=true; else x.subjects.forEach(v=>s.add(v)); }); subjects = all ? null : [...s]; }
+    sessionStorage.setItem(K, JSON.stringify({at:Date.now(), name:(me&&(me.name||me.username))||"", subjects}));
+    location.reload();
+  }).catch(()=>{ P.state="error"; if(window.render) render(); });
+})();
+</script>
 <script>
 "use strict";
 /* ================= البيانات والتخزين ================= */
@@ -490,8 +520,8 @@ function pickQuestions(t){
   if(res.length<t.size) res.push(...fromL(t.oldL).slice(0,t.size-res.length));
   return shuffle(res);
 }
-const unlocked = w=> NOW>=0 && w.i<=NOW;
-const weekOpen = w=> NOW>=0 && w.i<=NOW;
+const unlocked = w=> inPreview() || (NOW>=0 && w.i<=NOW);
+const weekOpen = w=> inPreview() || (NOW>=0 && w.i<=NOW);
 
 /* ================= مقاييس التقدّم ================= */
 function courseStats(c, uptoWeek){
@@ -687,7 +717,7 @@ const ico = (c,sz)=>`<span class="ico" style="--c:${c.color};${sz?`width:${sz}px
 const starTxt = s=> s==null?"": "★".repeat(starsOf(s))+"☆".repeat(3-starsOf(s));
 function playBtn(p){ return p>=.9?`<span class="play done">${icon("check")}</span>`: p>0?`<span class="play">${PLAY}</span>`:`<span class="play idle">${PLAY}</span>`; }
 function lessonRow(l,sub){ const p=LP.get(l).p; return `<a class="rowc" href="${href(l.u)}"><span class="t"><b>${esc(l.t)}</b><span>${sub}</span></span>${p>0&&p<.9?`<span class="pc">${pct(p)}%</span>`:""}${playBtn(p)}</a>`; }
-function chipsHTML(){ const sk=streak(); return `<span class="chips"><span class="chip" title="نجومي">⭐ ${totalStars()}</span>${sk?`<span class="chip fire" title="أيّام متتالية">🔥 ${sk}</span>`:""}</span>`; }
+function chipsHTML(){ const sk=streak(), u=unreadNotes(); return `<span class="chips">${showBell()?`<a class="chip bell" href="#/notes" aria-label="رسائل معلّميّ${u?`، ${u} غير مقروءة`:""}">🔔${u?`<i>${u}</i>`:""}</a>`:""}<span class="chip" title="نجومي">⭐ ${totalStars()}</span>${sk?`<span class="chip fire" title="أيّام متتالية">🔥 ${sk}</span>`:""}</span>`; }
 function stage(o){ // o: {cls, back, title, lead, extra, brand}
   const top = o.back ? `<a class="back" href="${o.back}" aria-label="رجوع">${icon("back")}</a>` : `<a class="brand" href="#/"><img src="school-logo.jpg" alt="شعار المدرسة"><span><b>مجمع مدارس الحاج امحمد شالانج</b><span>Groupe Scolaire Hadj M'hamed Challenge</span></span></a>`;
   return `<header class="stage ${o.cls||""}">${o.body?"":WAVES}<div class="stop">${top}${o.back?`<span style="flex:1"></span>`:""}${chipsHTML()}</div>${o.body||`<h1>${o.title}</h1>${o.lead?`<p class="lead">${o.lead}</p>`:""}`}</header>`;
@@ -725,7 +755,7 @@ function home(){
   const w = NOW>=0 && NOW<CAL.W.length ? CAL.W[NOW] : null;
   const lead = NOW<0 ? `تبدأ الرحلة يوم ${fmt(CAL.W[0].from)} ${CAL.Y}.` : ended ? "انتهى البرنامج. أراجع ما فاتني قبل المسابقة." : `الأسبوع ${w.inSem} من ${CAL.sems[w.sem-1].name}. هيّا نتعلّم!`;
   let h=stage({body:`<div class="hero"><div><h1>${greet()}</h1><p class="lead">${lead}</p></div><div class="avatar">${mascot()}</div></div>`});
-  let s="";
+  let s=noteBanner();
   const sem = w ? w.sem : (NOW<0?1:3);
   s+=`<section class="sec"><div class="sec-h"><h2>${CAL.sems[sem-1].name}</h2><a href="#/weeks">كلّ الأسابيع</a></div>${weekStrip(sem, w?w.i:-1)}</section>`;
   if(w){ const ts=testsForWeek(w); let tl=0,dl=0; D.courses.forEach(c=>{const ls=c.lessons.filter(l=>l.w===w.i); tl+=ls.length; dl+=ls.filter(isDone).length;}); const dt=ts.filter(t=>score(t.id)!=null).length;
@@ -881,7 +911,7 @@ const TABS=[["home","#/","رحلتي","home"],["weeks","#/weeks","الأسابي
 function go(h,force){ if(force) Q=null; if(location.hash===h) render(); else location.hash=h; }
 function render(){
   const h=location.hash.replace(/^#\/?/,""); const [r,a]=h.split("/");
-  const firstTime = !ST.onb && !Object.keys(ST.tests).length && r!=="test";
+  const firstTime = !PV && !ST.onb && !Object.keys(ST.tests).length && r!=="test";
   const login = !firstTime && needLogin();
   let html;
   if(firstTime) html=welcome();
@@ -895,13 +925,16 @@ function render(){
     case "settings": html=settings(); break;
     case "report": html=report(); break;
     case "test": html=test(a); break;
+    case "notes": html=notesPage(); break;
     default: html=home();
   }
+  if(PV && PV.state!=="ok") html=previewGate();
+  else if(PV) html=`<div class="pvbar" role="status"><span>👀 معاينة المعلّم${PV.name?" · "+esc(PV.name):""}: لا يُحفظ شيء في حسابات التلاميذ.</span><a href="#" onclick="leavePreview();return false">إنهاء المعاينة</a></div>`+html;
   if(r!=="test") Q=null;
   $("#app").innerHTML=latin(html);
-  const dock=$("#dock"); const hide = firstTime || login || r==="test";
+  const dock=$("#dock"); const hide = firstTime || login || r==="test" || (PV && PV.state!=="ok");
   dock.style.display = hide ? "none" : "";
-  const tab = r==="week"?"weeks": r==="course"?"courses": r==="report"?"settings": (r||"home");
+  const tab = r==="week"?"weeks": r==="course"?"courses": r==="report"?"settings": r==="notes"?"home": (r||"home");
   dock.innerHTML=TABS.map(([k,u,l,ic])=>`<a href="${u}" class="${k===tab?"on":""}" ${k===tab?'aria-current="page"':""}>${icon(ic)}${l}</a>`).join("");
   if(!(r==="test" && Q && Q.i>0)) window.scrollTo(0,0);
   centerStrip();
@@ -917,7 +950,7 @@ const saveAuth = ()=>{ try{ AUTH ? localStorage.setItem(AKEY, JSON.stringify(AUT
 let PUSHED = {}; try{ PUSHED = JSON.parse(localStorage.getItem(PKEY)||"{}")||{}; }catch(e){}
 const savePushed = ()=>{ try{ localStorage.setItem(PKEY, JSON.stringify(PUSHED)); }catch(e){} };
 const signedIn = ()=> !!(AUTH && AUTH.token && !AUTH.invalid);
-const needLogin = ()=> ACCOUNTS && !signedIn();
+const needLogin = ()=> ACCOUNTS && !signedIn() && !PV;
 
 async function rpc(fn, body){
   const r = await fetch(CFG.supabaseUrl.replace(/\/$/,"") + "/rest/v1/rpc/" + fn, {
@@ -929,7 +962,7 @@ async function rpc(fn, body){
 }
 function allLessons(){ return D.courses.flatMap(c=>c.lessons); }
 function clearLocalProgress(){
-  ST.tests={}; ST.days=[]; ST.seen=[]; save();
+  ST.tests={}; ST.days=[]; ST.seen=[]; save(); NOTES=[]; saveNotes();
   allLessons().forEach(l=>{ try{ localStorage.removeItem(l.k); }catch(e){} });
   PUSHED={}; savePushed(); refreshLP();
 }
@@ -960,7 +993,7 @@ function changedLessons(){
 }
 let syncing=false, syncTimer=null, lastSyncErr="";
 async function sync(){
-  if(!ACCOUNTS || !signedIn() || syncing || !navigator.onLine) return;
+  if(!ACCOUNTS || !signedIn() || syncing || !navigator.onLine || PV) return;
   syncing=true;
   try{
     refreshLP();
@@ -969,6 +1002,7 @@ async function sync(){
     lessons.forEach(x=>PUSHED[x.k]=sig(x.s)); savePushed();
     mergeServer(d);
     AUTH.since = d.now; AUTH.last = Date.now(); lastSyncErr=""; saveAuth();
+    await fetchNotes();
     if(location.hash.startsWith("#/settings") || !location.hash.startsWith("#/test")) softRender();
   }catch(e){
     lastSyncErr = e.code || e.message;
@@ -989,12 +1023,13 @@ async function doLogin(ev){
     if(r && r.error){ msg.textContent = r.error==="LOCKED" ? "محاولات كثيرة. أنتظر 15 دقيقة ثمّ أحاول من جديد." : r.error==="RATE_LIMITED" ? "محاولات خاطئة كثيرة من هذه الشبكة. أنتظر ساعة، أو أطلب المساعدة من معلّمي." : "اسم المستخدم أو الرمز السرّيّ غير صحيح."; btn.disabled=false; btn.textContent="دخول"; return; }
     // جهاز مشترك: إن كان التقدّم المحفوظ لتلميذ آخر، يُمسح قبل الدمج
     if(ST.owner && ST.owner!==r.student.id) clearLocalProgress();
+    sessionStorage.removeItem("prep6-preview");
     ST.owner = r.student.id; ST.onb = 1; save();
     AUTH = { token:r.token, student:{id:r.student.id, username:r.student.username, cls:r.student.class}, since:null, last:Date.now() }; saveAuth();
     PUSHED={}; savePushed();
     mergeServer(r.data);
     AUTH.since = r.data && r.data.now; saveAuth();
-    location.hash="#/"; render(); syncSoon(300);
+    location.hash="#/"; render(); syncSoon(300); fetchNotes().then(()=>softRender());
   }catch(e){ msg.textContent="تعذّر الاتّصال بالمدرسة. أتأكّد من الإنترنت ثمّ أحاول."; btn.disabled=false; btn.textContent="دخول"; }
 }
 async function signOut(){
@@ -1028,6 +1063,70 @@ function accountSection(){
 }
 
 
+/* ================= رسائل المعلّمين ================= */
+// رسائل باتّجاه واحد: يقرؤها التلميذ، ويفتح الدرس المرفق بنقرة؛ ويرى المعلّم من قرأ ومن فتح الدرس.
+const NKEY = "prep6-notes";
+let NOTES = []; try{ NOTES = JSON.parse(localStorage.getItem(NKEY)||"[]")||[]; }catch(e){}
+const saveNotes = ()=>{ try{ localStorage.setItem(NKEY, JSON.stringify(NOTES)); }catch(e){} };
+const showBell = ()=> ACCOUNTS && signedIn() && !PV;
+const unreadNotes = ()=> showBell() ? NOTES.filter(n=>!n.read).length : 0;
+const lessonOf = k=> k ? allLessons().find(l=>l.k===k) : null;
+async function fetchNotes(){
+  if(!showBell() || !navigator.onLine) return;
+  try{ const n = await rpc("student_notes", {p_token:AUTH.token}); NOTES = Array.isArray(n) ? n : []; saveNotes(); }catch(e){}
+}
+function markNotesRead(ids){
+  ids = ids.filter(id=>{ const n=NOTES.find(x=>x.id===id); if(n && !n.read){ n.read=true; return true; } return false; });
+  if(!ids.length) return; saveNotes();
+  rpc("student_notes_seen", {p_token:AUTH.token, p_ids:ids}).catch(()=>{});
+}
+async function openNoteLesson(id){
+  const n = NOTES.find(x=>x.id===id), l = n && lessonOf(n.lesson); if(!l) return;
+  n.read = true; saveNotes();
+  try{ await Promise.race([rpc("student_note_opened", {p_token:AUTH.token, p_id:id}), new Promise(r=>setTimeout(r,1500))]); }catch(e){}
+  location.href = href(l.u);
+}
+function agoTxt(iso){
+  const m = Math.max(0, Math.round((Date.now()-new Date(iso))/60000));
+  if(m<1) return "الآن"; if(m<60) return `قبل ${m} دقيقة`; if(m<1440) return `قبل ${Math.round(m/60)} ساعة`;
+  const d = Math.round(m/1440); if(d===1) return "أمس"; if(d<7) return `قبل ${d} أيّام`;
+  const t = new Date(iso); return `يوم ${t.getDate()}/${t.getMonth()+1}`;
+}
+function noteLessonBtn(n, cls){ const l = lessonOf(n.lesson); return l ? `<button class="pillbtn sm ${cls}" onclick="openNoteLesson('${n.id}')">▶ أفتح الدرس: ${esc(l.t)}</button>` : ""; }
+function noteBanner(){
+  if(!showBell()) return "";
+  const un = NOTES.filter(n=>!n.read); if(!un.length) return "";
+  const n = un[0];
+  return `<section class="sec"><div class="nban" role="status"><div class="nh"><span>📩 رسالة من ${esc(n.from||"معلّمي")}${n.me?" · لي وحدي":""} · ${agoTxt(n.at)}</span>${un.length>1?`<a href="#/notes">${un.length-1} أخرى</a>`:""}</div>
+   <p>${esc(n.body)}</p><div class="row">${noteLessonBtn(n,"sun")}<button class="pillbtn ghost sm" onclick="markNotesRead(['${n.id}']);softRender()">قرأتُها</button></div></div></section>`;
+}
+function notesPage(){
+  if(!showBell()) return stage({back:"#/",title:"رسائل معلّميّ"})+sheet(`<div class="empty">أدخل إلى حسابي لأرى رسائل معلّميّ.</div>`);
+  const fresh = new Set(NOTES.filter(n=>!n.read).map(n=>n.id));
+  if(fresh.size) setTimeout(()=>markNotesRead([...fresh]), 600);
+  const s = NOTES.length ? `<div class="nlist">${NOTES.map(n=>`<article class="nitem ${fresh.has(n.id)?"new":""}"><div class="nh"><b>${esc(n.from||"معلّمي")}</b><span>${agoTxt(n.at)}${n.me?" · لي وحدي":""}</span>${fresh.has(n.id)?`<span class="tag">جديدة</span>`:""}</div><p>${esc(n.body)}</p>${noteLessonBtn(n,"")}</article>`).join("")}</div>`
+    : `<div class="empty">لا رسائل بعد. حين يكتب لي معلّمي، تظهر رسالته هنا وعلى الجرس 🔔</div>`;
+  return stage({back:"#/",title:"رسائل معلّميّ",lead:"أقرأ ما يرسله معلّميّ، وأفتح الدروس التي يرشدونني إليها."})+sheet(`<section class="sec">${s}</section>`);
+}
+
+/* ================= معاينة المعلّم ================= */
+const PV = window.PREVIEW || null;
+function inPreview(){ return !!(PV && PV.state==="ok"); }
+function previewGate(){
+  const t = { wait:["جارٍ فتح المعاينة…","أتحقّق من حسابي وموادّي."],
+    student:["تلميذ مسجَّل على هذا المتصفّح","المعاينة لا تعمل وتلميذ مسجَّل الدخول هنا، حتّى لا يختلط تقدّمه. استعمل متصفّحًا آخر أو جهازك."],
+    nostaff:["أدخل إلى لوحة المدرسة أوّلًا","المعاينة للمعلّمين: أدخل بحسابي في لوحة المدرسة، ثمّ أعود إلى «تصفّح الدروس»."],
+    noclass:["لا موادّ مسندة إليّ بعد","يُسند مدير الفرع الأقسامَ والموادّ، ثمّ تظهر دروسها هنا."],
+    error:["تعذّر فتح المعاينة","أتأكّد من الإنترنت ثمّ أعيد تحميل الصفحة."] }[PV.state] || ["",""];
+  return `<section class="onb login"><div class="onb-art" style="flex:0 0 auto;padding:18px 0 6px">${ART.cap}</div><h1>${t[0]}</h1><p>${t[1]}</p>
+   ${PV.state==="wait"?"":`<a class="pillbtn full sunb" href="${PV.state==="student"?"#/":"../dashboard/"}" ${PV.state==="student"?'onclick="location.href=location.pathname;return false"':""}>${PV.state==="student"?"أفتح التطبيق":"لوحة المدرسة"}</a>`}</section>`;
+}
+function leavePreview(){
+  clearLocalProgress(); delete ST.owner; ST.onb = 0; save();
+  sessionStorage.removeItem("prep6-preview");
+  location.href = "admin.html";
+}
+
 /* ================= التثبيت على الهاتف (تطبيق ويب) ================= */
 // التطبيق يعمل مع الإنترنت فقط: لا تثبيت ولا تنزيل للعمل دون اتّصال
 const isStandalone = ()=> (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
@@ -1041,8 +1140,10 @@ window.addEventListener("pageshow",e=>{ if(e.persisted){ refreshLP(); render(); 
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(!location.hash.startsWith("#/test")){ refreshLP(); render(); } syncSoon(); } });
 window.addEventListener("online",()=>syncSoon(200));
 setInterval(()=>{ if(!document.hidden) sync(); }, 180000);
+if(inPreview()){ if(ST.owner!=="preview"){ clearLocalProgress(); ST.owner="preview"; } ST.onb=1; save(); }
 if(!D.courses.length) $("#app").innerHTML=`<div class="empty">لم يُعثر على ملفّ البيانات prep-data.js بجانب هذه الصفحة.</div>`;
 else { ST.seen = ST.seen && ST.seen.length ? ST.seen : BADGES.filter(b=>b.ok()).map(b=>b.id); save(); render(); syncSoon(400); }
+window.render = render;
 </script>
 </body>
 </html>

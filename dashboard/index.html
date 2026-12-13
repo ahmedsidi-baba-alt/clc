@@ -154,7 +154,7 @@ let ME = null, DATA = null, STRUCT = null, STAFF = null, TAB = "", EDIT = null, 
 let WORKS = [], WSTAT = "submitted", WCLASS = "", PENDING = 0, OPENW = null;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IC = { check:'<path d="M4 12l5 5L20 6"/>', out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>' };
+const IC = { check:'<path d="M4 12l5 5L20 6"/>', out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', msg:'<path d="M4 5h16v11H9l-5 4z"/>', book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 5v16"/>' };
 const icon = n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", BAD_URL:"الرابط غير صالح. اكتب مسارًا داخل الموقع مثل grade5/index.html أو رابطًا يبدأ بـ https://", TITLE_REQUIRED:"العنوان بالعربيّة مطلوب.",
   NAME_REQUIRED:"الاسم مطلوب.", BAD_CODE:"الرمز: حروف لاتينيّة صغيرة وأرقام فقط، بلا مسافات.", CODE_TAKEN:"هذا الرمز مستعمل لقسم آخر.", CLASS_NOT_EMPTY:"لا يمكن حذف قسم فيه تلاميذ.",
@@ -164,6 +164,7 @@ const errText = e=> ERR[e.code] || "تعذّر الاتّصال. حاول مجد
 const fmtDate = s=>{ const d=new Date(s); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`; };
 const fmtTime = s=>{ const d=new Date(s); const p=n=>String(n).padStart(2,"0"); return isNaN(d)?"":`${fmtDate(s)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const isSuper = ()=>ME && ME.role==="super";
+const isBranch = ()=>ME && ME.role==="branch_admin";
 const brName = id=>{ const b=(STRUCT&&STRUCT.branches||DATA&&DATA.branches||[]).find(x=>x.id===id); return b?b.name_ar:""; };
 A.onExpired(()=>loginView("انتهت الجلسة. سجّل الدخول من جديد."));
 
@@ -199,7 +200,7 @@ function afterLogin(){
 function tabsFor(){
   if(!ME) return [];
   if(ME.role==="super") return [["structure","هيكل المدرسة"],["staff","الطاقم"],["works","أعمال التلاميذ"],["news","الأخبار"],["requests","طلبات التسجيل"],["apps","المنصّات التعليميّة"],["settings","معلومات المدرسة"]];
-  if(ME.role==="branch_admin") return [["works","أعمال التلاميذ"],["news","أخبار الفرع"],["requests","طلبات التسجيل"],["account","حسابي"]];
+  if(ME.role==="branch_admin") return [["staff","المعلّمون"],["works","أعمال التلاميذ"],["news","أخبار الفرع"],["requests","طلبات التسجيل"],["account","حسابي"]];
   return [["home","الرئيسيّة"],["works","أعمال التلاميذ"],["account","حسابي"]];
 }
 async function start(){
@@ -212,7 +213,7 @@ async function start(){
 async function reload(){
   try{
     if(ME.role!=="teacher") DATA = await A.rpc("site_admin_data");
-    if(isSuper() && (TAB==="structure"||TAB==="staff")) { STRUCT = await A.rpc("school_structure"); STAFF = await A.rpc("super_list_staff"); }
+    if((isSuper() && TAB==="structure") || ((isSuper()||isBranch()) && TAB==="staff")) { STRUCT = await A.rpc("school_structure"); STAFF = await A.rpc("super_list_staff"); }
     try{ PENDING = await A.rpc("staff_works_pending"); }catch(e){ if(e.code==="EXPIRED") return; PENDING = 0; }
     if(TAB==="works") await loadWorks();
   }catch(e){ if(e.code==="EXPIRED") return; return shell(`<p class="msg">${errText(e)}</p>`); }
@@ -254,7 +255,9 @@ function homeView(){
   shell(`<div class="home"><h1>مرحبًا ${esc(ME.name||"")}</h1>
    <a class="big" href="#works" data-gotab="works">${icon("check")}<span><b>أعمال التلاميذ${PENDING?` <span class="badge">${PENDING}</span>`:""}</b><span class="muted">تسجيلات وكتابات ورسوم أرسلها تلاميذي من الدروس، أصحّحها هنا</span></span></a>
    ${followLinks().map(l=>`<a class="big" href="${esc(l.url)}">${icon("chart")}<span><b>${esc(l.label)}</b><span class="muted">نتائج تلاميذ أقسامي وتقدّمهم في موادّي</span></span></a>`).join("")}
-   <div class="card"><h2 style="font-size:16px;margin-bottom:8px">أقسامي</h2>${cls.length?`<div class="list">${cls.map(c=>`<div><b>${esc(c.name)}</b> <span class="pill">${esc(brName(gr(c.grade).branch))}</span><div class="sub muted">${esc(gr(c.grade).name||"")} · ${sname(gr(c.grade).app, c.subjects)}</div></div>`).join("")}</div>`:`<p class="muted" style="margin:0">لم تُسنَد إليّ أقسام بعد. يُسندها المشرف العامّ.</p>`}</div></div>`);
+   ${followLinks().filter(l=>l.app==="grade6").map(l=>`<a class="big" href="../grade6/admin.html#/notes">${icon("msg")}<span><b>رسائلي إلى التلاميذ</b><span class="muted">أكتب لقسم كامل أو لتلميذ واحد، وأرفق درسًا يفتحه بنقرة</span></span></a>
+   <a class="big" href="../grade6/index.html?preview=1">${icon("book")}<span><b>تصفّح دروس السادسة</b><span class="muted">أفتح دروس موادّي واختباراتها كما يراها التلميذ، دون أن يُحسب شيء</span></span></a>`).join("")}
+   <div class="card"><h2 style="font-size:16px;margin-bottom:8px">أقسامي</h2>${cls.length?`<div class="list">${cls.map(c=>`<div><b>${esc(c.name)}</b> <span class="pill">${esc(brName(gr(c.grade).branch))}</span><div class="sub muted">${esc(gr(c.grade).name||"")} · ${sname(gr(c.grade).app, c.subjects)}</div></div>`).join("")}</div>`:`<p class="muted" style="margin:0">لم تُسنَد إليّ أقسام بعد. يُسندها مدير الفرع أو المشرف العامّ.</p>`}</div></div>`);
 }
 function accountView(){
   shell(`<div class="head"><div><h1>حسابي</h1><p class="muted">اسم المستخدم: <b dir="ltr">${esc(ME.username||"")}</b></p></div></div>
@@ -343,12 +346,15 @@ function staffView(){
      <div class="sub">${s.username?`اسم المستخدم: <b dir="ltr">${esc(s.username)}</b>`:esc(s.email)}${s.last_seen?" · آخر دخول "+esc(fmtDate(s.last_seen)):" · لم يدخل بعد"}</div>
      ${s.role==="teacher"?`<div class="sub">${s.classes.length?"الأقسام: "+s.classes.map(c=>esc(clsName(c.class))+subs(c.subjects)).join("، "):"لم تُسنَد أقسام بعد"}</div>`:""}</div>
      <div class="acts">${s.role==="super"?"":`${s.role==="teacher"?`<button class="btn sm" data-as="${s.id}">الأقسام والموادّ</button>`:""}<button class="btn soft sm" data-edit="${s.id}">تعديل</button><button class="btn soft sm" data-pw="${s.id}">${s.has_password?"كلمة مرور جديدة":"إنشاء اسم مستخدم"}</button><button class="btn danger sm" data-del="${s.id}">حذف</button>`}</div></div>`;
-  let h = `<div class="head"><div><h1>الطاقم</h1><p class="muted">أُنشئ لكلّ عضو اسم مستخدم وكلمة مرور، دون بريد. مدير الفرع يسجّل التلاميذ ويتابعهم في فرعه وينشر أخباره؛ المعلّم يرى نتائج أقسامه في موادّه فقط.</p></div>
+  let h = isBranch()
+   ? `<div class="head"><div><h1>معلّمو ${esc(ME.branch_name||"الفرع")}</h1><p class="muted">أُنشئ لكلّ معلّم اسم مستخدم وكلمة مرور، ثمّ أسند إليه أقسام فرعك وموادّه. يرى المعلّم نتائج أقسامه في موادّه فقط، ويراسل تلاميذها.</p></div>
+   ${EDIT||ASSIGN?"":`<div class="filters"><button class="btn" data-new="teacher">${icon("plus")} معلّم</button></div>`}</div><p class="msg" id="pm" role="status"></p>`
+   : `<div class="head"><div><h1>الطاقم</h1><p class="muted">أُنشئ لكلّ عضو اسم مستخدم وكلمة مرور، دون بريد. مدير الفرع يسجّل التلاميذ ويتابعهم في فرعه وينشر أخباره ويُنشئ معلّمي فرعه؛ المعلّم يرى نتائج أقسامه في موادّه فقط.</p></div>
    ${EDIT||ASSIGN?"":`<div class="filters"><button class="btn" data-new="branch_admin">${icon("plus")} مدير فرع</button><button class="btn" data-new="teacher">${icon("plus")} معلّم</button></div>`}</div><p class="msg" id="pm" role="status"></p>`;
   if(CRED) h += credCard(CRED, CRED.isNew);
   if(EDIT) h += staffEditor(EDIT);
   if(ASSIGN) h += assignEditor();
-  const grp = [["super","المشرف العامّ"],["branch_admin","مديرو الفروع"],["teacher","المعلّمون"]];
+  const grp = isBranch() ? [["teacher","المعلّمون"]] : [["super","المشرف العامّ"],["branch_admin","مديرو الفروع"],["teacher","المعلّمون"]];
   h += grp.map(([r,l])=>{ const xs=L.filter(s=>s.role===r); return xs.length||r!=="super" ? `<h2 style="font-size:16px;margin:18px 0 10px">${l}</h2>${xs.length?`<div class="list">${xs.map(row).join("")}</div>`:`<p class="empty">لا أحد بعد.</p>`}` : ""; }).join("");
   shell(h);
   document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>{ EDIT="new:"+b.dataset.new; CRED=null; render(); });
@@ -377,7 +383,7 @@ function staffEditor(ed){
   const isNew = ed.startsWith("new:"), s = isNew ? {name:"", role:ed.slice(4), branch:"", active:true} : STAFF.find(x=>x.id===ed);
   return `<form class="editor" id="ed"><h2 style="font-size:17px">${isNew?(s.role==="teacher"?"معلّم جديد":"مدير فرع جديد"):"تعديل: "+esc(s.name)}</h2><div class="grid2">
    <label class="f">الاسم الكامل<input name="name" value="${esc(s.name)}" required></label>
-   <label class="f">الفرع<select name="branch" required><option value="">اختر الفرع</option>${STRUCT.branches.map(b=>`<option value="${b.id}" ${b.id===s.branch?"selected":""}>${esc(b.name_ar)}</option>`).join("")}</select>${s.role==="branch_admin"?`<span class="hint">يرى أقسام هذا الفرع وأخباره وطلباته فقط.</span>`:""}</label></div>
+   ${isBranch() ? `<input type="hidden" name="branch" value="${esc(ME.branch||"")}"><label class="f">الفرع<input value="${esc(ME.branch_name||"")}" disabled></label>` : `<label class="f">الفرع<select name="branch" required><option value="">اختر الفرع</option>${STRUCT.branches.map(b=>`<option value="${b.id}" ${b.id===s.branch?"selected":""}>${esc(b.name_ar)}</option>`).join("")}</select>${s.role==="branch_admin"?`<span class="hint">يرى أقسام هذا الفرع وأخباره وطلباته فقط.</span>`:""}</label>`}</div>
    ${isNew?`<p class="hint" style="margin:0">يُولَّد اسم المستخدم وكلمة المرور تلقائيًّا وتظهر لك مرّة واحدة.</p>`:`<label class="chk"><input type="checkbox" name="active" ${s.active?"checked":""}> الحساب مفعَّل (إيقافه يُخرجه فورًا من كلّ أجهزته)</label>`}
    <div class="row-end"><p class="msg" id="em2" role="alert"></p><button type="button" class="btn soft" id="cancel">إلغاء</button><button class="btn" type="submit">${isNew?"إنشاء الحساب":"حفظ"}</button></div></form>`;
 }
@@ -390,7 +396,7 @@ function assignEditor(){
    <label class="f" style="max-width:420px">المستوى<select id="asg">${S.grades.map(x=>`<option value="${x.id}" ${x.id===ASSIGN.grade?"selected":""}>${esc(brName(x.branch))} ← ${esc(x.name)}</option>`).join("")}</select></label>
    ${cs.length ? `<div class="tblwrap"><table class="grid-as"><thead><tr><th>القسم</th>${subs.length?`<th>كلّ الموادّ</th>`+subs.map(s=>`<th title="${esc(s.name)}">${s.icon}<br><small>${esc(s.name)}</small></th>`).join(""):`<th>يُسنَد</th>`}</tr></thead><tbody>
      ${cs.map(c=>`<tr><td>${esc(c.name)} <small class="muted" dir="ltr">${esc(c.code)}</small></td><td><input type="checkbox" data-c="${c.id}" data-k="*" ${(ASSIGN.rows.get(c.id)||[]).includes("*")?"checked":""} aria-label="كلّ الموادّ في ${esc(c.name)}"></td>${subs.map(s=>`<td><input type="checkbox" data-c="${c.id}" data-k="${s.subject}" ${has(c.id,s.subject)?"checked":""} aria-label="${esc(s.name)} في ${esc(c.name)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-     <p class="hint" style="margin:0">علِّم الموادّ التي يدرّسها في كلّ قسم. «كلّ الموادّ» يناسب معلّم القسم الذي يدرّس كلّ شيء.</p>` : `<p class="muted">لا أقسام في هذا المستوى بعد. أنشئها من «هيكل المدرسة».</p>`}
+     <p class="hint" style="margin:0">علِّم الموادّ التي يدرّسها في كلّ قسم. «كلّ الموادّ» يناسب معلّم القسم الذي يدرّس كلّ شيء.</p>` : `<p class="muted">لا أقسام في هذا المستوى بعد. ${isBranch()?"يُنشئها المشرف العامّ.":"أنشئها من «هيكل المدرسة»."}</p>`}
    ${other.length?`<p class="hint" style="margin:0">أقسام أخرى مُسندة إليه في مستويات أخرى (تبقى كما هي): ${other.map(c=>esc(c.name)).join("، ")}</p>`:""}
    <div class="row-end"><p class="msg" id="em2" role="alert"></p><button type="button" class="btn soft" id="ascancel">إلغاء</button><button class="btn" type="submit">حفظ الإسناد</button></div></form>`;
 }
