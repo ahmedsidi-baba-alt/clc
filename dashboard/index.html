@@ -6,11 +6,18 @@
 <meta name="robots" content="noindex">
 <title>لوحة المدرسة · مجمع مدارس الحاج امحمد شالانج</title>
 <link rel="icon" href="../assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../grade6/icons/icon-180.png">
+<meta name="theme-color" content="#1B2A7A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="لوحة المدرسة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
 <script src="../site-config.js"></script>
 <script src="../site-defaults.js"></script>
+<script src="../assets/install.js"></script>
 <script src="../assets/staff-auth.js"></script>
 <style>
 :root{--ink:#141B4D;--navy:#1B2A7A;--sky:#7EA6DA;--sky-soft:#E9F0FA;--leaf:#4E9A52;--leaf-soft:#E7F2E6;--sun:#E9A23B;--red:#B42318;--red-soft:#FDECEC;
@@ -143,6 +150,7 @@ code{background:var(--sky-soft);padding:1px 6px;border-radius:6px;font-size:13px
 @media print{body *{visibility:hidden}.cred,.cred *{visibility:visible}.cred{position:absolute;inset:0 auto auto 0;width:100%;border-color:#000}.cred .row-end{display:none}}
 .mfollow{display:none;background:var(--sun,#E9A23B);color:#1B2A7A}
 @media (max-width:760px){.mfollow{display:inline-flex}}
+.login .ai-btn{background:var(--sky-soft);color:var(--navy)}.login .ai-btn:hover{box-shadow:none;background:#DCE7F7}
 </style>
 </head>
 <body>
@@ -154,7 +162,7 @@ let ME = null, DATA = null, STRUCT = null, STAFF = null, TAB = "", EDIT = null, 
 let WORKS = [], WSTAT = "submitted", WCLASS = "", PENDING = 0, OPENW = null;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IC = { check:'<path d="M4 12l5 5L20 6"/>', out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', msg:'<path d="M4 5h16v11H9l-5 4z"/>', book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 5v16"/>' };
+const IC = { check:'<path d="M4 12l5 5L20 6"/>', out:'<path d="M15 4h4v16h-4M10 12h10M13 8l-4 4 4 4" transform="scale(-1,1) translate(-24,0)"/>', plus:'<path d="M12 5v14M5 12h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', msg:'<path d="M4 5h16v11H9l-5 4z"/>', phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/>', book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 5v16"/>' };
 const icon = n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const ERR = { FORBIDDEN:"ليست لديك صلاحية لهذا الإجراء.", BAD_URL:"الرابط غير صالح. اكتب مسارًا داخل الموقع مثل grade5/index.html أو رابطًا يبدأ بـ https://", TITLE_REQUIRED:"العنوان بالعربيّة مطلوب.",
   NAME_REQUIRED:"الاسم مطلوب.", BAD_CODE:"الرمز: حروف لاتينيّة صغيرة وأرقام فقط، بلا مسافات.", CODE_TAKEN:"هذا الرمز مستعمل لقسم آخر.", CLASS_NOT_EMPTY:"لا يمكن حذف قسم فيه تلاميذ.",
@@ -184,6 +192,7 @@ function loginView(msg){
   <label class="f">كلمة المرور<input type="password" id="pw" autocomplete="current-password" dir="ltr" required></label>
   <p class="msg" id="lm" role="alert">${esc(msg||"")}</p><button class="btn" type="submit" id="lb" style="justify-content:center">دخول</button></form>
   <p class="hint" style="margin:0">أكتب اسم المستخدم الذي سلّمته لي الإدارة. المشرف العامّ يكتب بريده.</p>
+  ${AppInstall.button()}
   <a href="../" class="muted" style="font-size:13px">← العودة إلى الموقع</a></div></div>`;
   $("#lf").onsubmit = async e=>{
     e.preventDefault(); const b=$("#lb"), m=$("#lm"); b.disabled=true; m.textContent="";
@@ -228,7 +237,7 @@ function shell(body){
   const nNew = DATA ? DATA.requests.filter(r=>r.status==="new").length : 0;
   const tab = ([id, label])=>`<button data-tab="${id}" ${TAB===id?'aria-current="page"':""}>${label}${id==="requests"&&nNew?` <span class="badge">${nNew}</span>`:""}${id==="works"&&PENDING?` <span class="badge">${PENDING}</span>`:""}</button>`;
   $("#app").innerHTML = `<header class="top"><div class="in"><a class="brand" href="../"><img src="../assets/logo.jpg" alt=""><span><b>لوحة المدرسة</b><small>مجمع مدارس الحاج امحمد شالانج</small></span></a>
-    <span class="who">${esc(ME.name||ME.username||ME.email)} · ${A.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span>${followLinks().slice(0,1).map(l=>`<a class="btn sm mfollow" href="${esc(l.url)}">${icon("chart")} متابعة التلاميذ</a>`).join("")}<a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
+    <span class="who">${esc(ME.name||ME.username||ME.email)} · ${A.ROLES[ME.role]||""}${ME.branch_name?" · "+esc(ME.branch_name):""}</span>${followLinks().slice(0,1).map(l=>`<a class="btn sm mfollow" href="${esc(l.url)}">${icon("chart")} متابعة التلاميذ</a>`).join("")}${AppInstall.show()?`<button class="btn soft sm" data-inst onclick="AppInstall.install()">${icon("phone")} تثبيت التطبيق</button>`:""}<a class="btn soft sm" href="../" target="_blank" rel="noopener">${icon("site")} الموقع</a><button class="btn soft sm" id="out">${icon("out")} خروج</button></div></header>
   <nav class="tabs" aria-label="أقسام اللوحة"><div class="in">${tabsFor().map(tab).join("")}
     ${followLinks().map((l,i)=>`<a class="${i?"":"ext"}" href="${esc(l.url)}">${icon("chart")} ${esc(l.label)}</a>`).join("")}</div></nav><main>${body}</main>`;
   $("#out").onclick = async ()=>{ await A.logout(); ME=null; loginView(""); };
@@ -602,6 +611,8 @@ function settingsView(){
 /* ---------- البدء ---------- */
 if(!A.configured()) setupView();
 else if(A.has()) start(); else loginView("");
+AppInstall.onChange(()=>document.querySelectorAll("[data-inst]").forEach(b=>b.hidden=!AppInstall.show()));
+if("serviceWorker" in navigator && location.protocol!=="file:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
 </html>

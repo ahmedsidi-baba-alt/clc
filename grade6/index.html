@@ -11,6 +11,10 @@
 <meta name="description" content="برنامج أسبوعيّ للاستعداد لمسابقة دخول السنة الأولى إعداديّة: دروس، واختبار لكلّ وحدة، ونجوم وأوسمة.">
 <link rel="icon" href="school-logo.jpg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مساري">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مساري">
@@ -68,6 +72,9 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chips{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .chip{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border-radius:999px;background:var(--lemon);color:var(--night);font-family:var(--fh);font-weight:800;font-size:.95rem}
 .chip.fire{background:#fff}
+.inst{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:24px;padding:12px 14px}.inst .t{flex:1;min-width:160px}.inst .t b{display:block;font-weight:800}.inst .t span{display:block;font-size:.82rem;color:var(--muted)}
+.inst-i{flex:none;width:48px;height:48px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}.inst-i img{width:100%;height:100%;display:block}
+.inst .ai-btn{background:var(--night)}.lg-inst{display:flex;justify-content:center;margin-top:14px}.lg-inst .ai-btn{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
 .chip.bell{background:#fff;text-decoration:none;position:relative}.chip.bell i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E5484D;color:#fff;font:800 .72rem/20px var(--fh);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--night)}
 .nban{background:var(--night);color:#fff;border-radius:26px;padding:16px;display:grid;gap:10px}.nban .nh{display:flex;align-items:center;gap:8px;font-size:.85rem;opacity:.85}.nban .nh a{margin-inline-start:auto;color:var(--lemon);font-weight:800;text-decoration:none}
 .nban p{margin:0;font-size:1.05rem;line-height:1.75;white-space:pre-wrap}.nban .row{display:flex;flex-wrap:wrap;gap:8px}.nban .pillbtn.ghost{background:rgba(255,255,255,.14);color:#fff}
@@ -367,6 +374,7 @@ nav.dock a.on svg{background:color-mix(in srgb,var(--indigo) 14%,transparent);bo
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="config.js"></script>
 <script src="prep-data.js"></script>
+<script src="../assets/install.js"></script>
 <script src="../assets/staff-auth.js"></script>
 <script>
 /* معاينة المعلّم (index.html?preview=1): يتصفّح المعلّم دروس موادّه واختباراتها، ولا يُرسَل شيء إلى حساب أيّ تلميذ */
@@ -762,6 +770,7 @@ function home(){
     s+=`<section class="sec"><div class="feat"><div class="feat-top"><div class="feat-art">${ART.cap.replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div><div><span class="muted small">أسبوعي الآن</span><h3>${w.label||`الأسبوع ${w.inSem}`}</h3><span class="muted small">من ${fmt(w.from)} إلى ${fmt(w.to)}</span></div></div>
     <div class="tiles">${tl?`<div class="tile o"><b>${dl}/${tl}</b><span>دروس أنهيتُها</span></div>`:`<div class="tile o"><b>${ts.length}</b><span>اختبارات هذا الأسبوع</span></div>`}<div class="tile v"><b>${dt}/${ts.length}</b><span>اختبارات أنجزتُها</span></div></div>
     <a class="pillbtn full" href="#/week/${w.i}">${dl+dt===0?"أبدأ أسبوعي":"أكمل أسبوعي"}</a></div></section>`; }
+  s+=installCard();
   s+=`<section class="sec"><div class="sec-h"><h2>موادّي</h2><a href="#/courses">التفاصيل</a></div><div class="rows">`+D.courses.map(c=>{const r=readiness(c); const s2=courseStats(c,null);
     return `<a class="rowc" href="#/course/${c.id}">${ico(c)}<span class="t"><b>${c.name}</b><span>${s2.done}/${s2.lessons} درسًا · ${s2.taken}/${s2.tests} اختبارًا</span><span class="minibar" style="--c:${c.color}"><i style="width:${pct(r)}%"></i></span></span><span class="pc">${pct(r)}%</span><span class="play">${PLAY}</span></a>`;}).join("")+`</div></section>`;
   s+=`<section class="sec"><div class="sec-h"><h2>طريقي إلى الإعداديّة</h2></div><div class="card journey">${journey()}</div></section>`;
@@ -831,6 +840,7 @@ function settings(){
   <div class="set"><div class="t"><b>المظهر</b><span class="small muted">${ST.theme==="dark"?"داكن":ST.theme==="light"?"فاتح":"حسب الجهاز"}</span></div><button class="pillbtn ghost sm" onclick="cycleTheme()">تغيير</button></div>
   <div class="set"><div class="t"><b>شاشات الترحيب</b><span class="small muted">أعرضها مرّة أخرى.</span></div><button class="pillbtn ghost sm" onclick="ST.onb=0;save();render()">عرض</button></div></section>
   ${accountSection()}
+  ${installCard()}
   <section class="sec"><div class="sec-h"><h2>تقرير للطباعة</h2></div><p class="small muted" style="margin:0 0 8px">صفحة واحدة بنتائجي في كلّ مادّة، أريها لأسرتي أو لمعلّمي.</p><a class="pillbtn ghost sm" href="#/report">عرض التقرير</a></section>
   ${ACCOUNTS?"":`<section class="sec"><div class="sec-h"><h2>البدء من جديد</h2></div><button class="pillbtn sm" style="background:var(--bad)" onclick="resetAll()">حذف نتائج الاختبارات</button><p class="small muted">لا يحذف تقدّم الدروس نفسها.</p></section>`}`;
   return stage({cls:"night",title:"الإعدادات",lead:"أضبط التطبيق كما يناسبني."})+sheet(s);
@@ -1048,7 +1058,7 @@ function loginView(){
    <label>الرمز السرّيّ<input id="lg-p" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" dir="ltr" autocomplete="current-password" placeholder="••••••"></label>
    <p id="lg-msg" class="lmsg" role="alert"></p>
    <button id="lg-b" class="pillbtn full sunb" type="submit">دخول</button>
-  </form></section>`;
+  </form>${canInstall()?`<div class="lg-inst">${AppInstall.button()}</div>`:""}</section>`;
 }
 function accountSection(){
   if(!ACCOUNTS) return `<section class="sec"><div class="sec-h"><h2>نقل تقدّمي إلى جهاز آخر</h2></div><p class="small muted" style="margin:0 0 8px">يُحفظ تقدّمي في هذا المتصفّح فقط. أنسخ الرمز وألصقه في الجهاز الآخر.</p>
@@ -1131,7 +1141,10 @@ function leavePreview(){
 // التطبيق يعمل مع الإنترنت فقط: لا تثبيت ولا تنزيل للعمل دون اتّصال
 const isStandalone = ()=> (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
 if("serviceWorker" in navigator && location.protocol!=="file:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js?v=4").catch(()=>{}));
-window.addEventListener("beforeinstallprompt", e=>e.preventDefault());
+// زرّ «تثبيت التطبيق»: انظر ../assets/install.js (لا يحفظ شيئًا للعمل دون اتّصال)
+const canInstall = ()=> !!window.AppInstall && AppInstall.show() && !PV;
+function installCard(){ return canInstall() ? `<section class="sec"><div class="inst"><span class="inst-i"><img src="icons/icon-192.png" alt=""></span><span class="t"><b>مساري على شاشة هاتفي</b><span>أفتحه بنقرة من أيقونته، مثل أيّ تطبيق.</span></span>${AppInstall.button()}</div></section>` : ""; }
+if(window.AppInstall) AppInstall.onChange(()=>{ if(!location.hash.startsWith("#/test")) softRender(); });
 
 /* ================= التشغيل ================= */
 const refreshLP=()=>D.courses.forEach(c=>c.lessons.forEach(l=>LP.set(l,lessonProgress(l))));
