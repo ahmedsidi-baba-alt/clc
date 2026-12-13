@@ -72,6 +72,8 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chips{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .chip{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border-radius:999px;background:var(--lemon);color:var(--night);font-family:var(--fh);font-weight:800;font-size:.95rem}
 .chip.fire{background:#fff}
+.ttile.needl{opacity:1;cursor:pointer}.gbar{display:block;height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.gbar i{display:block;height:100%;border-radius:9px;background:var(--sun)}.gbar.big{height:10px;margin-top:10px}
+.gate{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:24px;padding:16px}.gate>div{flex:1}.gate b{font-family:var(--fh);font-size:1.08rem}.gate-i{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--night);color:#fff}.gate-i .i,.gate-i svg{width:24px;height:24px}
 .inst{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:24px;padding:12px 14px}.inst .t{flex:1;min-width:160px}.inst .t b{display:block;font-weight:800}.inst .t span{display:block;font-size:.82rem;color:var(--muted)}
 .inst-i{flex:none;width:48px;height:48px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}.inst-i img{width:100%;height:100%;display:block}
 .inst .ai-btn{background:var(--night)}.lg-inst{display:flex;justify-content:center;margin-top:14px}.lg-inst .ai-btn{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
@@ -530,6 +532,15 @@ function pickQuestions(t){
 }
 const unlocked = w=> inPreview() || (NOW>=0 && w.i<=NOW);
 const weekOpen = w=> inPreview() || (NOW>=0 && w.i<=NOW);
+// قفل الدروس: اختبار الوحدة يُفتح بعد إنهاء دروسه كلّها، والاختبارات الكبرى بعد إنهاء 80٪ من دروسها.
+// «أنهيتُ الدرس» = وصلتُ إلى آخره (90٪ فأكثر)، كعلامة ✓ في التطبيق. معاينة المعلّم لا تُقفل.
+const EXAM_SHARE = 0.8;
+function testGate(t){
+  const L = t.newL, left = L.filter(l=>!isDone(l)), done = L.length-left.length;
+  const req = t.kind==="week" ? L.length : Math.ceil(EXAM_SHARE*L.length);
+  return { ok: inPreview() || done>=req, done, total:L.length, req, short: Math.max(0, req-done), left };
+}
+const nLessons = n=> n===1?"درس واحد": n===2?"درسان": n<=10?`${n} دروس`:`${n} درسًا`;
 
 /* ================= مقاييس التقدّم ================= */
 function courseStats(c, uptoWeek){
@@ -800,7 +811,8 @@ function week(i){
     s+=`<div class="cgroup"><div class="cgroup-h">${ico(c,44)}<h3>${c.name}</h3>${ls.length?`<span class="muted small">${ls.filter(isDone).length}/${ls.length}</span>`:""}</div>`;
     if(ls.length) s+=`<div class="rows">`+ls.map(l=>lessonRow(l, esc(c.seq?(c.modName||""):c.modules[l.m]))).join("")+`</div>`;
     if(ts.length) s+=`<p class="sub-h">${w.kind==="teach"?"اختبارات الوحدات":"الاختبار"}</p><div class="tgrid">`+ts.map(t=>{const sc=score(t.id);
-      return `<button class="ttile ${sc!=null?"ok":""} ${open?"":"lock"}" ${open?"":"disabled"} onclick="go('#/test/${t.id}')"><b>${esc(t.name)}</b><span class="ring2">${!open?icon("lock"):sc!=null?icon("check"):""}</span>${sc!=null?`<span class="stars">${starTxt(sc)}</span>`:`<span class="go">${open?`${t.size} أسئلة · أبدأ`:"مقفل"}</span>`}</button>`;}).join("")+`</div>`;
+      const g=testGate(t), lk=open && !g.ok;
+      return `<button class="ttile ${sc!=null?"ok":""} ${open&&!lk?"":"lock"} ${lk?"needl":""}" ${open?"":"disabled"} onclick="go('#/test/${t.id}')" ${lk?`aria-label="${esc(t.name)}: مقفل، بقي ${nLessons(g.short)} قبل الاختبار"`:""}><b>${esc(t.name)}</b><span class="ring2">${!open||lk?icon("lock"):sc!=null?icon("check"):""}</span>${lk?`<span class="go">📖 بقي ${nLessons(g.short)}</span><span class="gbar"><i style="width:${pct(g.done/Math.max(1,g.req))}%"></i></span>`:sc!=null?`<span class="stars">${starTxt(sc)}</span>`:`<span class="go">${open?`${t.size} أسئلة · أبدأ`:"مقفل"}</span>`}</button>`;}).join("")+`</div>`;
     s+=`</div>`;
   });
   s+=`</section>`;
@@ -866,8 +878,19 @@ function test(id){
   const t=TESTBY.get(id); if(!t) return stage({back:"#/",title:"غير موجود"})+sheet(`<div class="empty">هذا الاختبار غير موجود.</div>`);
   const w=CAL.W[t.w];
   if(!weekOpen(w)) return stage({back:`#/week/${t.w}`,title:"لم يُفتح بعد"})+sheet(`<div class="empty">🔒 يُفتح هذا الاختبار في ${weekTitle(w)}.</div>`);
+  const g=testGate(t);
+  if(!g.ok && !(Q && Q.id===id)) return lockedTest(t,g);
   if(!Q || Q.id!==id){ Q={id,t,items:pickQuestions(t),i:0,ok:0,ans:[],combo:0}; }
   return quizView();
+}
+function lockedTest(t,g){
+  const exam = t.kind!=="week";
+  const lead = exam ? `يُفتح حين أُنهي ${pct(EXAM_SHARE)}٪ من دروسه: أنهيتُ ${g.done} من ${g.total}.` : `يُفتح حين أُنهي دروس هذه الوحدة كلّها: أنهيتُ ${g.done} من ${g.total}.`;
+  const show = g.left.slice(0, exam ? Math.max(g.short, 6) : g.left.length);
+  let s = `<section class="sec"><div class="gate"><span class="gate-i">${icon("lock")}</span><div><b>بقي ${nLessons(g.short)}، ثمّ أبدأ الاختبار</b><span class="gbar big"><i style="width:${pct(g.done/Math.max(1,g.req))}%"></i></span></div></div></section>`;
+  s += `<section class="sec"><div class="sec-h"><h2>${exam?"دروس لم أُنهِها بعد":"أُنهي هذه الدروس"}</h2></div><div class="rows">`+show.map(l=>lessonRow(l, esc(`${l.c.name} · ${weekTitle(CAL.W[l.w])}`))).join("")+`</div>${g.left.length>show.length?`<p class="small muted">و${nLessons(g.left.length-show.length)} أخرى في صفحات الأسابيع.</p>`:""}</section>`;
+  s += `<section class="sec"><p class="note">💡 أُنهي الدرس إلى آخره حتّى تظهر علامة ✓، ثمّ أعود إلى هنا فيُفتح الاختبار.</p></section>`;
+  return stage({back:`#/week/${t.w}`, title:esc(t.name), lead})+sheet(s);
 }
 function quizView(){
   const {t,items,i}=Q; const fr=t.c.id==="fr";
@@ -885,13 +908,19 @@ function quizView(){
 }
 function answer(k){
   const it=Q.items[Q.i], q=it.q, right=k===q[2], fr=Q.t.c.id==="fr";
-  document.querySelectorAll(".opt").forEach(b=>{ b.disabled=true; const kk=+b.dataset.k; if(kk===q[2]) b.classList.add("right"); else if(kk===k) b.classList.add("wrong"); });
+  // الإجابة الخاطئة: تُعلَّم اختياري خاطئًا فقط، دون كشف الصحيحة، ثمّ ينتقل الاختبار إلى السؤال التالي وحده
+  document.querySelectorAll(".opt").forEach(b=>{ b.disabled=true; const kk=+b.dataset.k; if(right && kk===q[2]) b.classList.add("right"); else if(kk===k) b.classList.add("wrong"); });
   if(right){ Q.ok++; Q.combo++; sfx.ok(); } else { Q.combo=0; sfx.no(); }
   Q.ans.push({it,k,right});
   const bars=document.querySelectorAll(".qprog i"); if(bars[Q.i]) bars[Q.i].className=right?"ok":"no";
   const cb=$("#combo"); if(cb){ cb.textContent=`🔥 ${Q.combo} ${fr?"de suite":"متتالية"}`; cb.classList.toggle("show",Q.combo>=2); }
   const praise = fr?["Bravo !","Super !","Excellent !","Génial !"]:["أحسنت! 👏","رائع! 🌟","ممتاز! 🎉","إجابة صحيحة! ✨"];
   const fb=$("#fb"); fb.className="fb show "+(right?"good":"bad");
+  if(!right){
+    fb.innerHTML=`<span class="e">✗</span><div><b>${fr?"Mauvaise réponse":"إجابة خاطئة"}</b></div>`;
+    const at=Q.i; setTimeout(()=>{ if(Q && Q.i===at && location.hash.startsWith("#/test/")){ Q.i++; render(); } }, 1300);
+    return;
+  }
   fb.innerHTML=`<span class="e">${right?"🌟":"💡"}</span><div><b>${right?praise[Math.random()*praise.length|0]:(fr?"Pas tout à fait, je retiens :":"ليست هذه، أتعلّم منها:")}</b>${q[3]?`<div class="ex">${q[3]}</div>`:(!right?`<div class="ex">${fr?"La bonne réponse : ":"الإجابة الصحيحة: "}${q[1][q[2]]}</div>`:"")}</div>`;
   const nx=$("#nx"); nx.style.display="inline-flex"; nx.focus({preventScroll:true}); fb.scrollIntoView({block:"nearest",behavior:reduced()?"auto":"smooth"});
 }
